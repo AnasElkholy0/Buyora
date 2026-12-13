@@ -5,6 +5,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/services/supabase_data.dart';
 import '../../../models/product_model.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 import 'admin_product_repository.dart';
 import 'product_form_screen.dart';
 
@@ -36,8 +38,9 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Products'),
+          title: Text(buyoraText(context, 'Products')),
           actions: [
+            const LanguageToggleButton(),
             IconButton(
               tooltip: 'Manage categories',
               onPressed: () => context.push('/admin/categories'),
@@ -107,7 +110,8 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: 8),
                     itemBuilder: (context, index) => EntranceAnimation(
-                      delay: Duration(milliseconds: (index < 6 ? index : 6) * 42),
+                      delay:
+                          Duration(milliseconds: (index < 6 ? index : 6) * 42),
                       child: _ProductRow(
                         product: products[index],
                         onEdit: () => _openForm(context, products[index]),

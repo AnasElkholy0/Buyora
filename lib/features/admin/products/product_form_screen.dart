@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../models/product_model.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 import '../../customer/products/product_repository.dart';
 import 'admin_product_repository.dart';
 
@@ -67,8 +69,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-            title:
-                Text(widget.product == null ? 'Add product' : 'Edit product')),
+          title: Text(buyoraText(context,
+              widget.product == null ? 'Add product' : 'Edit product')),
+          actions: const [LanguageToggleButton()],
+        ),
         body: SafeArea(
           child: FutureBuilder<List<String>>(
             future: _categories,

@@ -6,6 +6,8 @@ import '../../../core/services/supabase_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/entrance_animation.dart';
 import '../../../shared/providers/theme_provider.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 
 class AdminProfileScreen extends StatelessWidget {
   const AdminProfileScreen({super.key});
@@ -15,7 +17,10 @@ class AdminProfileScreen extends StatelessWidget {
     final user = SupabaseConfig.client.auth.currentUser;
     final themeMode = context.watch<ThemeProvider>().themeMode;
     return Scaffold(
-      appBar: AppBar(title: const Text('Admin profile')),
+      appBar: AppBar(
+        title: Text(buyoraText(context, 'Admin profile')),
+        actions: const [LanguageToggleButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -55,19 +60,21 @@ class AdminProfileScreen extends StatelessWidget {
                               'Buyora administrator',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           user?.email ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.76),
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.76),
+                                  ),
                         ),
                         const SizedBox(height: 10),
                         Container(
@@ -103,24 +110,24 @@ class AdminProfileScreen extends StatelessWidget {
             delay: const Duration(milliseconds: 90),
             child: Card(
               child: RadioGroup<ThemeMode>(
-              groupValue: themeMode,
-              onChanged: (mode) {
-                if (mode != null) {
-                  context.read<ThemeProvider>().setThemeMode(mode);
-                }
-              },
-              child: const Column(
-                children: [
-                  RadioListTile<ThemeMode>(
-                      value: ThemeMode.system, title: Text('System')),
-                  Divider(height: 1),
-                  RadioListTile<ThemeMode>(
-                      value: ThemeMode.light, title: Text('Light')),
-                  Divider(height: 1),
-                  RadioListTile<ThemeMode>(
-                      value: ThemeMode.dark, title: Text('Dark')),
-                ],
-              ),
+                groupValue: themeMode,
+                onChanged: (mode) {
+                  if (mode != null) {
+                    context.read<ThemeProvider>().setThemeMode(mode);
+                  }
+                },
+                child: const Column(
+                  children: [
+                    RadioListTile<ThemeMode>(
+                        value: ThemeMode.system, title: Text('System')),
+                    Divider(height: 1),
+                    RadioListTile<ThemeMode>(
+                        value: ThemeMode.light, title: Text('Light')),
+                    Divider(height: 1),
+                    RadioListTile<ThemeMode>(
+                        value: ThemeMode.dark, title: Text('Dark')),
+                  ],
+                ),
               ),
             ),
           ),
@@ -129,12 +136,12 @@ class AdminProfileScreen extends StatelessWidget {
             delay: const Duration(milliseconds: 150),
             child: Card(
               child: ListTile(
-              leading: const Icon(Icons.logout_rounded),
-              title: const Text('Sign out'),
-              onTap: () async {
-                await SupabaseConfig.client.auth.signOut();
-                if (context.mounted) context.go('/login');
-              },
+                leading: const Icon(Icons.logout_rounded),
+                title: const Text('Sign out'),
+                onTap: () async {
+                  await SupabaseConfig.client.auth.signOut();
+                  if (context.mounted) context.go('/login');
+                },
               ),
             ),
           ),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/services/supabase_data.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 
 class CustomerManagementScreen extends StatefulWidget {
   const CustomerManagementScreen({super.key});
@@ -14,7 +16,8 @@ class CustomerManagementScreen extends StatefulWidget {
 
 class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
   final _search = TextEditingController();
-  final _customers = watchTable('profiles', orderBy: 'createdAt', descending: true, limit: 100);
+  final _customers = watchTable('profiles',
+      orderBy: 'createdAt', descending: true, limit: 100);
 
   @override
   void dispose() {
@@ -24,7 +27,9 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Customers')),
+        appBar: AppBar(
+            title: Text(buyoraText(context, 'Customers')),
+            actions: const [LanguageToggleButton()]),
         body: Column(
           children: [
             Padding(
@@ -54,12 +59,13 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
                   }
                   final query = _search.text.trim().toLowerCase();
                   final customers =
-                    (snapshot.data?.docs ?? const []).where((doc) {
+                      (snapshot.data?.docs ?? const []).where((doc) {
                     final data = doc.data();
-                    return data['role'] == 'customer' && (query.isEmpty ||
-                        '${data['name'] ?? ''} ${data['email'] ?? ''}'
-                            .toLowerCase()
-                            .contains(query));
+                    return data['role'] == 'customer' &&
+                        (query.isEmpty ||
+                            '${data['name'] ?? ''} ${data['email'] ?? ''}'
+                                .toLowerCase()
+                                .contains(query));
                   }).toList(growable: false);
                   if (customers.isEmpty) {
                     return const _CustomerMessage(
@@ -81,23 +87,24 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
                       final spending =
                           (data['totalSpending'] as num?)?.toDouble() ?? 0;
                       return EntranceAnimation(
-                        delay: Duration(milliseconds: (index < 6 ? index : 6) * 42),
+                        delay: Duration(
+                            milliseconds: (index < 6 ? index : 6) * 42),
                         child: Card(
                           child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor:
-                                AppTheme.primary.withValues(alpha: 0.12),
-                            child: Text(
-                                name.isEmpty ? 'C' : name[0].toUpperCase()),
-                          ),
-                          title: Text(name),
-                          subtitle: Text(
-                            '${data['email'] ?? ''}\n$count orders · ${_money(spending)} completed spend',
-                          ),
-                          isThreeLine: true,
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () =>
-                              _showCustomer(context, doc.id, name, data),
+                            leading: CircleAvatar(
+                              backgroundColor:
+                                  AppTheme.primary.withValues(alpha: 0.12),
+                              child: Text(
+                                  name.isEmpty ? 'C' : name[0].toUpperCase()),
+                            ),
+                            title: Text(name),
+                            subtitle: Text(
+                              '${data['email'] ?? ''}\n$count orders · ${_money(spending)} completed spend',
+                            ),
+                            isThreeLine: true,
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () =>
+                                _showCustomer(context, doc.id, name, data),
                           ),
                         ),
                       );
@@ -116,7 +123,8 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
     String name,
     Map<String, dynamic> profile,
   ) async {
-    final orders = watchTable('orders', orderBy: 'createdAt', descending: true, limit: 50);
+    final orders =
+        watchTable('orders', orderBy: 'createdAt', descending: true, limit: 50);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -146,7 +154,10 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
                     return const Center(
                         child: Text('Could not load order history.'));
                   }
-                  final docs = snapshot.data?.docs.where((doc) => doc.data()['userId'] == uid).toList() ?? const [];
+                  final docs = snapshot.data?.docs
+                          .where((doc) => doc.data()['userId'] == uid)
+                          .toList() ??
+                      const [];
                   if (docs.isEmpty) {
                     return const Center(child: Text('No orders yet.'));
                   }

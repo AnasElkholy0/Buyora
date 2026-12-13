@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/entrance_animation.dart';
 import '../../../shared/widgets/brand_mark.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 import '../providers/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -50,11 +52,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
-                  labelText: 'Password',
+                  labelText: buyoraText(context, 'Password'),
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
                   suffixIcon: IconButton(
-                    tooltip:
-                        _obscurePassword ? 'Show password' : 'Hide password',
+                    tooltip: buyoraText(context,
+                        _obscurePassword ? 'Show password' : 'Hide password'),
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
                     icon: Icon(_obscurePassword
@@ -70,7 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => context.push('/forgot-password'),
-                  child: const Text('Forgot password?'),
+                  child: Text(buyoraText(context, 'Forgot password?')),
                 ),
               ),
               const SizedBox(height: 8),
@@ -84,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('New to Buyora? '),
+                    Text(buyoraText(context, 'New to Buyora? ')),
                     TextButton(
                       onPressed: () {
                         final redirectTo = GoRouterState.of(context)
@@ -96,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 '${Uri.encodeComponent(redirectTo)}';
                         context.push(registerPath);
                       },
-                      child: const Text('Create an account'),
+                      child: Text(buyoraText(context, 'Create an account')),
                     ),
                   ],
                 ),
@@ -207,10 +209,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('Already have an account? '),
+                    Text(buyoraText(context, 'Already have an account? ')),
                     TextButton(
                       onPressed: () => context.pop(),
-                      child: const Text('Sign in'),
+                      child: Text(buyoraText(context, 'Sign in')),
                     ),
                   ],
                 ),
@@ -262,7 +264,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 child: TextButton.icon(
                   onPressed: () => context.pop(),
                   icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                  label: const Text('Back to sign in'),
+                  label: Text(buyoraText(context, 'Back to sign in')),
                 ),
               ),
             ],
@@ -316,7 +318,8 @@ class _AuthScaffold extends StatelessWidget {
                               ? context.pop()
                               : context.go('/customer'),
                           style: IconButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(alpha: 0.1),
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.1),
                             foregroundColor: Colors.white,
                           ),
                           icon: const Icon(Icons.arrow_back_rounded),
@@ -335,23 +338,23 @@ class _AuthScaffold extends StatelessWidget {
                                 letterSpacing: 2.2,
                               ),
                             ),
+                            const Spacer(),
+                            const LanguageToggleButton(),
                           ],
                         ),
                         const SizedBox(height: 28),
                         Text(
-                          eyebrow,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(
-                                color: AppTheme.primary,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.5,
-                              ),
+                          buyoraText(context, eyebrow),
+                          style:
+                              Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    color: AppTheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.5,
+                                  ),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          title,
+                          buyoraText(context, title),
                           style: Theme.of(context)
                               .textTheme
                               .headlineMedium
@@ -364,14 +367,12 @@ class _AuthScaffold extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          subtitle,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.72),
-                                height: 1.5,
-                              ),
+                          buyoraText(context, subtitle),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.72),
+                                    height: 1.5,
+                                  ),
                         ),
                         const SizedBox(height: 24),
                         Container(
@@ -468,7 +469,7 @@ class _AuthSubmitButton extends StatelessWidget {
                 dimension: 22,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Text(label),
+            : Text(buyoraText(context, label)),
       ),
     );
   }
@@ -487,7 +488,7 @@ class _GoogleSignInButton extends StatelessWidget {
             ? null
             : () => context.read<AuthProvider>().signInWithGoogle(),
         icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
-        label: const Text('Continue with Google'),
+        label: Text(buyoraText(context, 'Continue with Google')),
       ),
     );
   }

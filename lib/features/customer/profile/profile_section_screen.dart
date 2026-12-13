@@ -9,6 +9,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/product_model.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/utils/buyora_text.dart';
 import '../products/product_repository.dart';
 import 'profile_repository.dart';
 
@@ -28,7 +29,8 @@ class ProfileSectionScreen extends StatelessWidget {
       title: 'Ratings & Reviews',
       icon: Icons.rate_review_outlined,
       message: 'Rate and comment on Buyora products.',
-      detail: 'Any signed-in customer can rate and comment from a product page.',
+      detail:
+          'Any signed-in customer can rate and comment from a product page.',
     ),
     'vouchers': _ProfileSectionData(
       title: 'Vouchers',
@@ -46,13 +48,15 @@ class ProfileSectionScreen extends StatelessWidget {
       title: 'Payment Settings',
       icon: Icons.payment_outlined,
       message: 'Choose your default checkout method.',
-      detail: 'Cash on delivery is available. Online payment is currently a demo option and does not charge you.',
+      detail:
+          'Cash on delivery is available. Online payment is currently a demo option and does not charge you.',
     ),
     'address-book': _ProfileSectionData(
       title: 'Address Book',
       icon: Icons.location_on_outlined,
       message: 'Save addresses for faster checkout.',
-      detail: 'Your saved default address can be loaded automatically at checkout.',
+      detail:
+          'Your saved default address can be loaded automatically at checkout.',
     ),
     'account-management': _ProfileSectionData(
       title: 'Account Management',
@@ -64,7 +68,8 @@ class ProfileSectionScreen extends StatelessWidget {
       title: 'Close Account',
       icon: Icons.person_off_outlined,
       message: 'Close your Buyora account.',
-      detail: 'Account closure needs a support review and is not available as an instant action yet.',
+      detail:
+          'Account closure needs a support review and is not available as an instant action yet.',
     ),
     'notifications': _ProfileSectionData(
       title: 'Notification Preferences',
@@ -91,7 +96,7 @@ class ProfileSectionScreen extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final email = SupabaseConfig.client.auth.currentUser?.email;
     return Scaffold(
-      appBar: AppBar(title: Text(data.title)),
+      appBar: AppBar(title: Text(buyoraText(context, data.title))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
@@ -192,13 +197,13 @@ class ProfileSectionScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(data.message,
+                Text(buyoraText(context, data.message),
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
-                Text(data.detail,
+                Text(buyoraText(context, data.detail),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           height: 1.5,
@@ -242,10 +247,12 @@ class _InboxContentState extends State<_InboxContent> {
     _notifications = _repository.getNotifications();
   }
 
-  void _reload() => setState(() => _notifications = _repository.getNotifications());
+  void _reload() =>
+      setState(() => _notifications = _repository.getNotifications());
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<Map<String, dynamic>>>(
         future: _notifications,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -257,7 +264,8 @@ class _InboxContentState extends State<_InboxContent> {
             return const _ProfileEmpty(
               icon: Icons.mark_email_read_outlined,
               title: 'Your inbox is clear',
-              message: 'Order confirmations and delivery updates will show here.',
+              message:
+                  'Order confirmations and delivery updates will show here.',
             );
           }
           return Column(
@@ -315,7 +323,8 @@ class _VouchersContentState extends State<_VouchersContent> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<Map<String, dynamic>>>(
         future: _vouchers,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -327,7 +336,8 @@ class _VouchersContentState extends State<_VouchersContent> {
             return const _ProfileEmpty(
               icon: Icons.confirmation_number_outlined,
               title: 'No vouchers available',
-              message: 'New Buyora offers will appear here when they are active.',
+              message:
+                  'New Buyora offers will appear here when they are active.',
             );
           }
           return Column(
@@ -347,7 +357,8 @@ class _VouchersContentState extends State<_VouchersContent> {
                         ));
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Voucher code copied')),
+                            const SnackBar(
+                                content: Text('Voucher code copied')),
                           );
                         }
                       },
@@ -390,7 +401,8 @@ class _RecentlyViewedContentState extends State<_RecentlyViewedContent> {
 
   Future<List<ProductModel>> _load() async {
     final ids = await SharedPreferencesAsync()
-        .getStringList('buyora.recent_products') ?? const <String>[];
+            .getStringList('buyora.recent_products') ??
+        const <String>[];
     final products = await Future.wait(
       ids.map((id) => ProductRepository().getProduct(id)),
     );
@@ -410,7 +422,8 @@ class _RecentlyViewedContentState extends State<_RecentlyViewedContent> {
             return const _ProfileEmpty(
               icon: Icons.visibility_outlined,
               title: 'Nothing viewed yet',
-              message: 'Open a product and it will be saved here on this device.',
+              message:
+                  'Open a product and it will be saved here on this device.',
             );
           }
           return Column(
@@ -442,10 +455,13 @@ class _RecentlyViewedContentState extends State<_RecentlyViewedContent> {
                         ),
                       ),
                     ),
-                    title: Text(product.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    subtitle: Text('\$${product.discountedPrice.toStringAsFixed(2)}'),
+                    title: Text(product.title,
+                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle:
+                        Text('\$${product.discountedPrice.toStringAsFixed(2)}'),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push('/customer/product/${product.id}'),
+                    onTap: () =>
+                        context.push('/customer/product/${product.id}'),
                   ),
                 ),
             ],
@@ -458,7 +474,8 @@ class _PaymentSettingsContent extends StatefulWidget {
   const _PaymentSettingsContent();
 
   @override
-  State<_PaymentSettingsContent> createState() => _PaymentSettingsContentState();
+  State<_PaymentSettingsContent> createState() =>
+      _PaymentSettingsContentState();
 }
 
 class _PaymentSettingsContentState extends State<_PaymentSettingsContent> {
@@ -477,7 +494,8 @@ class _PaymentSettingsContentState extends State<_PaymentSettingsContent> {
       final preferences = await _repository.getPreferences();
       if (mounted) {
         setState(() {
-          _method = preferences['payment_method'] as String? ?? 'cash_on_delivery';
+          _method =
+              preferences['payment_method'] as String? ?? 'cash_on_delivery';
           _loading = false;
         });
       }
@@ -500,7 +518,8 @@ class _PaymentSettingsContentState extends State<_PaymentSettingsContent> {
           } catch (_) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Could not save payment preference')),
+                const SnackBar(
+                    content: Text('Could not save payment preference')),
               );
             }
           }
@@ -593,7 +612,8 @@ class _AddressBookContentState extends State<_AddressBookContent> {
                 const _ProfileEmpty(
                   icon: Icons.location_on_outlined,
                   title: 'No saved addresses',
-                  message: 'Add a delivery address to use it faster at checkout.',
+                  message:
+                      'Add a delivery address to use it faster at checkout.',
                 ),
               for (final address in addresses)
                 Card(
@@ -601,7 +621,8 @@ class _AddressBookContentState extends State<_AddressBookContent> {
                     leading: Icon(address.isDefault
                         ? Icons.home_rounded
                         : Icons.location_on_outlined),
-                    title: Text('${address.label}${address.isDefault ? ' · Default' : ''}'),
+                    title: Text(
+                        '${address.label}${address.isDefault ? ' · Default' : ''}'),
                     subtitle: Text(
                       '${address.recipientName} · ${address.phone}\n${address.address}, ${address.city}',
                     ),
@@ -618,7 +639,8 @@ class _AddressBookContentState extends State<_AddressBookContent> {
                         } catch (_) {
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Could not update address')),
+                              const SnackBar(
+                                  content: Text('Could not update address')),
                             );
                           }
                         }
@@ -698,14 +720,16 @@ class _AddressFormDialogState extends State<_AddressFormDialog> {
               children: [
                 _addressField(_label, 'Label'),
                 _addressField(_name, 'Recipient name'),
-                _addressField(_phone, 'Phone number', keyboard: TextInputType.phone),
+                _addressField(_phone, 'Phone number',
+                    keyboard: TextInputType.phone),
                 _addressField(_address, 'Street address'),
                 _addressField(_city, 'City'),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _makeDefault,
                   title: const Text('Make default address'),
-                  onChanged: (value) => setState(() => _makeDefault = value ?? false),
+                  onChanged: (value) =>
+                      setState(() => _makeDefault = value ?? false),
                 ),
               ],
             ),
@@ -744,9 +768,8 @@ class _AddressFormDialogState extends State<_AddressFormDialog> {
           controller: controller,
           keyboardType: keyboard,
           decoration: InputDecoration(labelText: label),
-          validator: (value) => value == null || value.trim().length < 2
-              ? 'Enter $label.'
-              : null,
+          validator: (value) =>
+              value == null || value.trim().length < 2 ? 'Enter $label.' : null,
         ),
       );
 }
@@ -787,7 +810,8 @@ class _NotificationPreferencesContentState
         value: _enabled,
         secondary: const Icon(Icons.local_shipping_outlined),
         title: const Text('Order updates'),
-        subtitle: const Text('Show order confirmations and status changes in Inbox'),
+        subtitle:
+            const Text('Show order confirmations and status changes in Inbox'),
         onChanged: (enabled) async {
           setState(() => _enabled = enabled);
           try {
@@ -823,7 +847,8 @@ class _AccountManagementContentState extends State<_AccountManagementContent> {
     super.initState();
     final user = SupabaseConfig.client.auth.currentUser;
     _name.text = (user?.userMetadata?['name'] as String?) ??
-        (user?.userMetadata?['full_name'] as String?) ?? '';
+        (user?.userMetadata?['full_name'] as String?) ??
+        '';
   }
 
   @override
@@ -848,7 +873,8 @@ class _AccountManagementContentState extends State<_AccountManagementContent> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _name,
-                    decoration: const InputDecoration(labelText: 'Display name'),
+                    decoration:
+                        const InputDecoration(labelText: 'Display name'),
                   ),
                   const SizedBox(height: 12),
                   if (_message != null) Text(_message!),
@@ -921,7 +947,8 @@ class _ReviewsContentState extends State<_ReviewsContent> {
   Future<void> _writeReview(Map<String, dynamic> item) async {
     final draft = await showDialog<_ReviewDraft>(
       context: context,
-      builder: (context) => _ReviewDialog(productTitle: item['title'] as String? ?? 'Product'),
+      builder: (context) =>
+          _ReviewDialog(productTitle: item['title'] as String? ?? 'Product'),
     );
     if (draft == null) return;
     try {
@@ -950,19 +977,20 @@ class _ReviewsContentState extends State<_ReviewsContent> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.rate_review_outlined),
-            title: const Text('Review any product'),
-            subtitle: const Text(
-              'You can rate and comment without waiting for delivery.',
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.rate_review_outlined),
+              title: const Text('Review any product'),
+              subtitle: const Text(
+                'You can rate and comment without waiting for delivery.',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push('/customer/search'),
             ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => context.push('/customer/search'),
           ),
-        ),
-        const SizedBox(height: 16),
-          Text('Ready to review', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 16),
+          Text('Ready to review',
+              style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           FutureBuilder<List<Map<String, dynamic>>>(
             future: _eligible,
@@ -1019,9 +1047,12 @@ class _ReviewsContentState extends State<_ReviewsContent> {
                   for (final review in reviews)
                     Card(
                       child: ListTile(
-                        leading: const Icon(Icons.star_rounded, color: AppTheme.secondary),
-                        title: Text(review['title'] as String? ?? 'Your review'),
-                        subtitle: Text('${review['rating']}/5 · ${review['body'] ?? ''}'),
+                        leading: const Icon(Icons.star_rounded,
+                            color: AppTheme.secondary),
+                        title:
+                            Text(review['title'] as String? ?? 'Your review'),
+                        subtitle: Text(
+                            '${review['rating']}/5 · ${review['body'] ?? ''}'),
                       ),
                     ),
                 ],
@@ -1098,13 +1129,16 @@ class _ReviewDialogState extends State<_ReviewDialog> {
               ),
               TextField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'Review title (optional)'),
+                decoration:
+                    const InputDecoration(labelText: 'Review title (optional)'),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
               if (_body.text.trim().length < 2) {
@@ -1161,7 +1195,7 @@ class _PrivacyPolicyContent extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title,
+            Text(buyoraText(context, title),
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall
@@ -1174,7 +1208,8 @@ class _PrivacyPolicyContent extends StatelessWidget {
 }
 
 class _ProfileEmpty extends StatelessWidget {
-  const _ProfileEmpty({required this.icon, required this.title, required this.message});
+  const _ProfileEmpty(
+      {required this.icon, required this.title, required this.message});
   final IconData icon;
   final String title;
   final String message;
@@ -1185,11 +1220,13 @@ class _ProfileEmpty extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              Icon(icon, size: 34, color: Theme.of(context).colorScheme.primary),
+              Icon(icon,
+                  size: 34, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 10),
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              Text(buyoraText(context, title),
+                  style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 6),
-              Text(message, textAlign: TextAlign.center),
+              Text(buyoraText(context, message), textAlign: TextAlign.center),
             ],
           ),
         ),

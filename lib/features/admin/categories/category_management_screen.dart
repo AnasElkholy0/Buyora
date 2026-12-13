@@ -7,6 +7,8 @@ import '../../../core/services/supabase_client.dart';
 import '../../../core/services/supabase_data.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 
 class CategoryManagementScreen extends StatefulWidget {
   const CategoryManagementScreen({super.key});
@@ -19,7 +21,9 @@ class CategoryManagementScreen extends StatefulWidget {
 class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Categories')),
+        appBar: AppBar(
+            title: Text(buyoraText(context, 'Categories')),
+            actions: const [LanguageToggleButton()]),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _editCategory(context),
           icon: const Icon(Icons.add_rounded),
@@ -34,7 +38,8 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
             if (snapshot.hasError) {
               return const _CategoryMessage(
                 title: 'Categories unavailable',
-                subtitle: 'Check the Supabase project and administrator permissions.',
+                subtitle:
+                    'Check the Supabase project and administrator permissions.',
               );
             }
             final categories = snapshot.data?.docs ?? const [];
@@ -56,48 +61,49 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                   delay: Duration(milliseconds: (index < 6 ? index : 6) * 42),
                   child: Card(
                     child: ListTile(
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: imageUrl.isEmpty
-                            ? const _CategoryImageFallback()
-                            : CachedNetworkImage(
-                                imageUrl: imageUrl,
-                                fit: BoxFit.cover,
-                                errorWidget: (context, url, error) =>
-                                    const _CategoryImageFallback(),
-                              ),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: imageUrl.isEmpty
+                              ? const _CategoryImageFallback()
+                              : CachedNetworkImage(
+                                  imageUrl: imageUrl,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (context, url, error) =>
+                                      const _CategoryImageFallback(),
+                                ),
+                        ),
                       ),
-                    ),
-                    title: Text(data['name'] as String? ?? doc.id),
-                    subtitle:
-                        Text(data['isActive'] == true ? 'Active' : 'Inactive'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Switch.adaptive(
-                          value: data['isActive'] == true,
-                          onChanged: (_) => _toggleActive(doc.id, data),
-                        ),
-                        PopupMenuButton<String>(
-                          onSelected: (value) async {
-                            if (value == 'edit') {
-                              _editCategory(context, id: doc.id, data: data);
-                            } else {
-                              await _deleteCategory(context, doc.id, data);
-                            }
-                          },
-                          itemBuilder: (context) => const [
-                            PopupMenuItem(value: 'edit', child: Text('Edit')),
-                            PopupMenuItem(
-                                value: 'delete', child: Text('Delete')),
-                          ],
-                        ),
-                      ],
-                    ),
-                    onTap: () => _editCategory(context, id: doc.id, data: data),
+                      title: Text(data['name'] as String? ?? doc.id),
+                      subtitle: Text(
+                          data['isActive'] == true ? 'Active' : 'Inactive'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Switch.adaptive(
+                            value: data['isActive'] == true,
+                            onChanged: (_) => _toggleActive(doc.id, data),
+                          ),
+                          PopupMenuButton<String>(
+                            onSelected: (value) async {
+                              if (value == 'edit') {
+                                _editCategory(context, id: doc.id, data: data);
+                              } else {
+                                await _deleteCategory(context, doc.id, data);
+                              }
+                            },
+                            itemBuilder: (context) => const [
+                              PopupMenuItem(value: 'edit', child: Text('Edit')),
+                              PopupMenuItem(
+                                  value: 'delete', child: Text('Delete')),
+                            ],
+                          ),
+                        ],
+                      ),
+                      onTap: () =>
+                          _editCategory(context, id: doc.id, data: data),
                     ),
                   ),
                 );
@@ -184,13 +190,16 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                         final slug = id ?? _slug(name);
                         var imageUrl = data?['imageUrl'] as String? ?? '';
                         if (selectedImage != null) {
-                          final storage = SupabaseConfig.client.storage.from('product-images');
-                          final path = 'categories/$slug/${DateTime.now().microsecondsSinceEpoch}_${selectedImage!.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')}';
+                          final storage = SupabaseConfig.client.storage
+                              .from('product-images');
+                          final path =
+                              'categories/$slug/${DateTime.now().microsecondsSinceEpoch}_${selectedImage!.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')}';
                           final bytes = await selectedImage!.readAsBytes();
                           await storage.uploadBinary(
                             path,
                             bytes,
-                            fileOptions: FileOptions(contentType: _contentType(selectedImage!.name)),
+                            fileOptions: FileOptions(
+                                contentType: _contentType(selectedImage!.name)),
                           );
                           imageUrl = storage.getPublicUrl(path);
                         }
@@ -199,8 +208,11 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                           'slug': slug,
                           'image_url': imageUrl,
                           'is_active': isActive,
-                          'updated_at': DateTime.now().toUtc().toIso8601String(),
-                          if (id == null) 'created_at': DateTime.now().toUtc().toIso8601String(),
+                          'updated_at':
+                              DateTime.now().toUtc().toIso8601String(),
+                          if (id == null)
+                            'created_at':
+                                DateTime.now().toUtc().toIso8601String(),
                         }, onConflict: 'slug');
                         if (dialogContext.mounted) Navigator.pop(dialogContext);
                       } catch (exception) {
@@ -234,8 +246,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
         .from('products')
         .select('id')
         .eq('category', id)
-        .limit(1)
-        ;
+        .limit(1);
     if (!context.mounted) return;
     if (product.isNotEmpty) {
       if (context.mounted) {

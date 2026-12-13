@@ -9,6 +9,7 @@ import '../../../core/services/supabase_data.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/product_model.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/utils/buyora_text.dart';
 import '../checkout/checkout_repository.dart';
 import '../profile/profile_repository.dart';
 import '../products/product_repository.dart';
@@ -33,7 +34,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Your cart')),
+        appBar: AppBar(title: Text(buyoraText(context, 'Your cart'))),
         body: StreamBuilder<DataSnapshot>(
           stream: _cartStream,
           builder: (context, cartSnapshot) {
@@ -139,9 +140,10 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text('Subtotal',
+                                      Text(buyoraText(context, 'Subtotal'),
                                           style: Theme.of(context)
                                               .textTheme
                                               .labelLarge
@@ -152,7 +154,8 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                                               )),
                                       const SizedBox(height: 3),
                                       AnimatedSwitcher(
-                                        duration: const Duration(milliseconds: 240),
+                                        duration:
+                                            const Duration(milliseconds: 240),
                                         transitionBuilder: (child, animation) =>
                                             FadeTransition(
                                           opacity: animation,
@@ -215,7 +218,8 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                                     ? null
                                     : () => context.push('/customer/checkout'),
                                 icon: const Icon(Icons.arrow_forward_rounded),
-                                label: const Text('Continue to checkout'),
+                                label: Text(buyoraText(
+                                    context, 'Continue to checkout')),
                               ),
                             ),
                           ],
@@ -289,8 +293,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           _address.text = address.address;
           _city.text = address.city;
         }
-        _paymentMethod = preferences['payment_method'] as String? ??
-            'cash_on_delivery';
+        _paymentMethod =
+            preferences['payment_method'] as String? ?? 'cash_on_delivery';
       });
     } catch (_) {
       // Checkout remains usable when there is no saved profile data.
@@ -309,7 +313,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Checkout')),
+        appBar: AppBar(title: Text(buyoraText(context, 'Checkout'))),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -321,7 +325,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Delivery details',
+                      Text(buyoraText(context, 'Delivery details'),
                           style:
                               Theme.of(context).textTheme.titleLarge?.copyWith(
                                     fontWeight: FontWeight.w700,
@@ -374,7 +378,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       CheckboxListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         value: _saveAddress,
-                        title: const Text('Save this address to my address book'),
+                        title:
+                            const Text('Save this address to my address book'),
                         controlAffinity: ListTileControlAffinity.leading,
                         onChanged: (value) =>
                             setState(() => _saveAddress = value ?? false),
@@ -396,7 +401,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      Text('Payment method',
+                      Text(buyoraText(context, 'Payment method'),
                           style:
                               Theme.of(context).textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w700,
@@ -409,18 +414,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             setState(() => _paymentMethod = value);
                           }
                         },
-                        child: const Card(
+                        child: Card(
                           child: Column(
                             children: [
                               RadioListTile<String>(
                                 value: 'cash_on_delivery',
-                                title: Text('Cash on delivery'),
+                                title: Text(
+                                    buyoraText(context, 'Cash on delivery')),
                                 secondary: Icon(Icons.payments_outlined),
                               ),
                               Divider(height: 1),
                               RadioListTile<String>(
                                 value: 'demo_online',
-                                title: Text('Simulated online payment'),
+                                title: Text(buyoraText(
+                                    context, 'Simulated online payment')),
                                 subtitle: Text(
                                     'Demo only · no real payment is charged'),
                                 secondary: Icon(Icons.credit_card_outlined),
@@ -444,7 +451,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   child:
                                       CircularProgressIndicator(strokeWidth: 2),
                                 )
-                              : const Text('Place order'),
+                              : Text(buyoraText(context, 'Place order')),
                         ),
                       ),
                     ],
@@ -532,8 +539,7 @@ class _CheckoutSummaryState extends State<_CheckoutSummary> {
       _directProduct = null;
     } else {
       _cartStream = null;
-      _directProduct =
-          ProductRepository().getProduct(widget.directProductId!);
+      _directProduct = ProductRepository().getProduct(widget.directProductId!);
     }
     _deliveryFee = CheckoutRepository().getDeliveryFee();
   }
@@ -562,43 +568,43 @@ class _CheckoutSummaryState extends State<_CheckoutSummary> {
     return StreamBuilder<DataSnapshot>(
       stream: _cartStream,
       builder: (context, cartSnapshot) {
-          if (cartSnapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (cartSnapshot.hasError) {
-            return const Text('Could not load the order summary.');
-          }
-          final lines = cartSnapshot.data?.docs ?? const [];
-          return FutureBuilder<List<ProductModel>>(
-            future: _repository.getProducts(lines.map((line) => line.id)),
-            builder: (context, productsSnapshot) {
-              if (productsSnapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (productsSnapshot.hasError) {
-                return const Text('Could not load the order summary.');
-              }
-              final products = {
-                for (final product in productsSnapshot.data ?? <ProductModel>[])
-                  product.id: product,
-              };
-              final subtotal = lines.fold<double>(0, (runningTotal, line) {
-                final quantity =
-                    (line.data()['quantity'] as num?)?.toInt() ?? 0;
-                return runningTotal +
-                    (products[line.id]?.discountedPrice ?? 0) * quantity;
-              });
-              return _buildSummaryCard(
-                itemCount: lines.length,
-                subtotal: subtotal,
-              );
-            },
-          );
+        if (cartSnapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (cartSnapshot.hasError) {
+          return const Text('Could not load the order summary.');
+        }
+        final lines = cartSnapshot.data?.docs ?? const [];
+        return FutureBuilder<List<ProductModel>>(
+          future: _repository.getProducts(lines.map((line) => line.id)),
+          builder: (context, productsSnapshot) {
+            if (productsSnapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (productsSnapshot.hasError) {
+              return const Text('Could not load the order summary.');
+            }
+            final products = {
+              for (final product in productsSnapshot.data ?? <ProductModel>[])
+                product.id: product,
+            };
+            final subtotal = lines.fold<double>(0, (runningTotal, line) {
+              final quantity = (line.data()['quantity'] as num?)?.toInt() ?? 0;
+              return runningTotal +
+                  (products[line.id]?.discountedPrice ?? 0) * quantity;
+            });
+            return _buildSummaryCard(
+              itemCount: lines.length,
+              subtotal: subtotal,
+            );
+          },
+        );
       },
     );
   }
 
-  Widget _buildSummaryCard({required int itemCount, required double subtotal}) =>
+  Widget _buildSummaryCard(
+          {required int itemCount, required double subtotal}) =>
       FutureBuilder<double>(
         future: _deliveryFee,
         builder: (context, feeSnapshot) {
@@ -616,29 +622,31 @@ class _CheckoutSummaryState extends State<_CheckoutSummary> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(child: Text('Order summary')),
+                      Expanded(
+                          child: Text(buyoraText(context, 'Order summary'))),
                       Text(itemCount == 1 ? '1 item' : '$itemCount items'),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Expanded(child: Text('Subtotal')),
+                      Expanded(child: Text(buyoraText(context, 'Subtotal'))),
                       Text(_money(subtotal)),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Expanded(child: Text('Delivery')),
+                      Expanded(child: Text(buyoraText(context, 'Delivery'))),
                       Text(_money(fee)),
                     ],
                   ),
                   const Divider(height: 22),
                   Row(
                     children: [
-                      const Expanded(
-                          child: Text('Estimated total before coupon')),
+                      Expanded(
+                          child: Text(buyoraText(
+                              context, 'Estimated total before coupon'))),
                       Text(_money(subtotal + fee),
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                     ],
@@ -711,12 +719,12 @@ class OrderSuccessScreen extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () => context.go('/customer/orders'),
-                      child: const Text('Track order'),
+                      child: Text(buyoraText(context, 'Track order')),
                     ),
                   ),
                   TextButton(
                     onPressed: () => context.go('/customer'),
-                    child: const Text('Continue shopping'),
+                    child: Text(buyoraText(context, 'Continue shopping')),
                   ),
                   const SizedBox(height: 8),
                   Text('Reference: $orderId',
@@ -875,7 +883,7 @@ class _EmptyCartMessage extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton.tonal(
                 onPressed: () => context.go('/customer'),
-                child: const Text('Browse products'),
+                child: Text(buyoraText(context, 'Browse products')),
               ),
             ],
           ),

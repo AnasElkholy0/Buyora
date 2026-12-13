@@ -5,6 +5,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/services/supabase_data.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/utils/buyora_text.dart';
 import 'order_repository.dart';
 
 class MyOrdersScreen extends StatefulWidget {
@@ -25,7 +26,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('My orders')),
+        appBar: AppBar(title: Text(buyoraText(context, 'My orders'))),
         body: StreamBuilder<DataSnapshot>(
           stream: _orders,
           builder: (context, snapshot) {
@@ -60,18 +61,18 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                   delay: Duration(milliseconds: (index < 6 ? index : 6) * 42),
                   child: Card(
                     child: ListTile(
-                    contentPadding: const EdgeInsets.all(12),
-                    leading: CircleAvatar(
-                      backgroundColor:
-                          _statusColor(status).withValues(alpha: 0.13),
-                      child: Icon(_statusIcon(status),
-                          color: _statusColor(status)),
-                    ),
-                    title: Text((data['orderNumber'] as String?) ?? order.id),
-                    subtitle:
-                        Text('$itemCount items · ${_prettyStatus(status)}'),
-                    trailing: Text(_money(_number(data['total']))),
-                    onTap: () => context.push('/customer/order/${order.id}'),
+                      contentPadding: const EdgeInsets.all(12),
+                      leading: CircleAvatar(
+                        backgroundColor:
+                            _statusColor(status).withValues(alpha: 0.13),
+                        child: Icon(_statusIcon(status),
+                            color: _statusColor(status)),
+                      ),
+                      title: Text((data['orderNumber'] as String?) ?? order.id),
+                      subtitle:
+                          Text('$itemCount items · ${_prettyStatus(status)}'),
+                      trailing: Text(_money(_number(data['total']))),
+                      onTap: () => context.push('/customer/order/${order.id}'),
                     ),
                   ),
                 );
@@ -89,7 +90,7 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Order details')),
+        appBar: AppBar(title: Text(buyoraText(context, 'Order details'))),
         body: StreamBuilder<DataDocument?>(
           stream: OrderRepository().watchOrder(orderId),
           builder: (context, snapshot) {
@@ -119,8 +120,7 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         )),
                 const SizedBox(height: 6),
-                Text(
-                    'Current status: ${_prettyStatus(status)}'),
+                Text('Current status: ${_prettyStatus(status)}'),
                 const SizedBox(height: 18),
                 _DeliveryProgress(status: status),
                 const SizedBox(height: 14),
@@ -222,7 +222,9 @@ class _DeliveryProgress extends StatelessWidget {
                   const Icon(Icons.info_outline_rounded,
                       color: Color(0xFFD94F45)),
                   const SizedBox(width: 9),
-                  Expanded(child: Text('This order has been cancelled.')),
+                  Expanded(
+                      child: Text(buyoraText(
+                          context, 'This order has been cancelled.'))),
                 ],
               )
             else ...[
@@ -272,7 +274,10 @@ class _DeliveryProgress extends StatelessWidget {
                           Text(
                             steps[index],
                             textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
                                   fontSize: 9,
                                   color: index <= activeStep
                                       ? Theme.of(context).colorScheme.onSurface

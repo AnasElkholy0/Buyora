@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/services/supabase_data.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 import '../../customer/orders/order_repository.dart';
 
 class OrderManagementScreen extends StatefulWidget {
@@ -41,7 +43,9 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Order management')),
+        appBar: AppBar(
+            title: Text(buyoraText(context, 'Order management')),
+            actions: const [LanguageToggleButton()]),
         body: Column(
           children: [
             Padding(
@@ -127,7 +131,8 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: 8),
                     itemBuilder: (context, index) => EntranceAnimation(
-                      delay: Duration(milliseconds: (index < 6 ? index : 6) * 42),
+                      delay:
+                          Duration(milliseconds: (index < 6 ? index : 6) * 42),
                       child: _OrderCard(
                         order: orders[index],
                         statuses: _statuses,

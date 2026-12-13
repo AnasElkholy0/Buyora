@@ -6,6 +6,8 @@ import '../../../core/services/supabase_data.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/product_model.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -34,7 +36,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Inventory')),
+        appBar: AppBar(
+            title: Text(buyoraText(context, 'Inventory')),
+            actions: const [LanguageToggleButton()]),
         body: Column(
           children: [
             Padding(
@@ -97,13 +101,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: 8),
                     itemBuilder: (context, index) => EntranceAnimation(
-                      delay: Duration(milliseconds: (index < 6 ? index : 6) * 42),
+                      delay:
+                          Duration(milliseconds: (index < 6 ? index : 6) * 42),
                       child: _InventoryProduct(
                         product: products[index],
-                        onAdjust: () =>
-                            _adjustStock(context, products[index]),
-                        onHistory: () =>
-                            _showHistory(context, products[index]),
+                        onAdjust: () => _adjustStock(context, products[index]),
+                        onHistory: () => _showHistory(context, products[index]),
                       ),
                     ),
                   );
@@ -187,7 +190,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         error = null;
                       });
                       try {
-                        await SupabaseConfig.client.rpc('adjust_stock', params: {
+                        await SupabaseConfig.client
+                            .rpc('adjust_stock', params: {
                           'p_product_id': product.id,
                           'p_delta': increase ? amount : -amount,
                           'p_reason': reasonController.text.trim(),
@@ -223,7 +227,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Future<void> _showHistory(BuildContext context, ProductModel product) async {
-    final logs = watchTable('inventory_logs', orderBy: 'createdAt', descending: true, limit: 50);
+    final logs = watchTable('inventory_logs',
+        orderBy: 'createdAt', descending: true, limit: 50);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -245,7 +250,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         child: Text('Could not load stock history.'));
                   }
                   final entries = snapshot.data?.docs
-                          .where((entry) => entry.data()['productId'] == product.id)
+                          .where((entry) =>
+                              entry.data()['productId'] == product.id)
                           .toList() ??
                       const [];
                   if (entries.isEmpty) {
@@ -256,7 +262,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
                       final data = entries[index].data();
-                      final change = (data['quantityChange'] as num?)?.toInt() ?? 0;
+                      final change =
+                          (data['quantityChange'] as num?)?.toInt() ?? 0;
                       return ListTile(
                         leading: Icon(
                             change >= 0

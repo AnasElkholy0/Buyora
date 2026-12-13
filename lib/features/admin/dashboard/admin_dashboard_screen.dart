@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/brand_mark.dart';
 import '../../../shared/widgets/entrance_animation.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
+import '../../../shared/utils/buyora_text.dart';
 import 'dashboard_repository.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -34,10 +36,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             children: [
               const BrandMark(size: 36),
               const SizedBox(width: 10),
-              const Text('Buyora Studio'),
+              Text(buyoraText(context, 'Buyora Studio')),
             ],
           ),
           actions: [
+            const LanguageToggleButton(),
             IconButton(
               tooltip: 'Refresh dashboard',
               onPressed: _refreshDashboard,
@@ -89,7 +92,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     Text(
                       'STORE PULSE',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.5,
                           ),

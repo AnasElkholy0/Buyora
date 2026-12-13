@@ -13,6 +13,7 @@ Buyora is a Flutter e-commerce application for customers and store administrator
 - Admin tools for products, categories, customers, orders, and inventory
 - Cart, direct purchase, coupons, and checkout
 - Dark and light themes with Buyora motion and brand styling
+- Arabic and English interface with a saved language switch and RTL layout for Arabic
 
 ## Technology
 

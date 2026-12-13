@@ -15,6 +15,9 @@ import '../../../models/product_model.dart';
 import '../../../shared/widgets/brand_mark.dart';
 import '../../../shared/widgets/entrance_animation.dart';
 import '../../../shared/providers/theme_provider.dart';
+import '../../../shared/providers/language_provider.dart';
+import '../../../shared/utils/buyora_text.dart';
+import '../../../shared/widgets/language_toggle_button.dart';
 import '../cart/cart_repository.dart';
 import '../products/favorite_store.dart';
 import '../products/product_repository.dart';
@@ -53,18 +56,22 @@ class CustomerShell extends StatelessWidget {
               selectedIndex: navigationShell.currentIndex,
               onDestinationSelected: (index) => navigationShell.goBranch(index),
               backgroundColor: Colors.transparent,
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                    icon: Icon(Icons.home_outlined), label: 'Home'),
+                    icon: const Icon(Icons.home_outlined),
+                    label: buyoraText(context, 'Home')),
                 NavigationDestination(
-                    icon: Icon(Icons.grid_view_rounded), label: 'Categories'),
+                    icon: const Icon(Icons.grid_view_rounded),
+                    label: buyoraText(context, 'Categories')),
                 NavigationDestination(
-                    icon: Icon(Icons.search_rounded), label: 'Search'),
+                    icon: const Icon(Icons.search_rounded),
+                    label: buyoraText(context, 'Search')),
                 NavigationDestination(
-                    icon: Icon(Icons.favorite_border_rounded),
-                    label: 'Favorites'),
+                    icon: const Icon(Icons.favorite_border_rounded),
+                    label: buyoraText(context, 'Favorites')),
                 NavigationDestination(
-                    icon: Icon(Icons.person_outline_rounded), label: 'Profile'),
+                    icon: const Icon(Icons.person_outline_rounded),
+                    label: buyoraText(context, 'Profile')),
               ],
             ),
           ),
@@ -79,65 +86,65 @@ class CustomerHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final guest = SupabaseConfig.client.auth.currentUser == null;
     return _CatalogScaffold(
-        title: 'Discover',
-        actions: [
-          if (guest)
-            TextButton(
-              onPressed: () => context.go('/login'),
-              child: const Text('Sign in'),
-            ),
-          IconButton(
-            tooltip: 'Your cart',
-            onPressed: () => context.push('/customer/cart'),
-            icon: const Icon(Icons.shopping_cart_outlined),
+      title: 'Discover',
+      actions: [
+        if (guest)
+          TextButton(
+            onPressed: () => context.go('/login'),
+            child: Text(buyoraText(context, 'Sign in')),
           ),
-          IconButton(
-            tooltip: 'My orders',
-            onPressed: () => context.push('/customer/orders'),
-            icon: const Icon(Icons.receipt_long_outlined),
-          ),
-        ],
-        child: FutureBuilder<List<ProductModel>>(
-          future: ProductRepository().getProducts(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const _LoadingCatalog();
-            }
-            if (snapshot.hasError) return const _CatalogError();
-            final products = snapshot.data ?? const <ProductModel>[];
-            if (products.isEmpty) return const _CatalogEmpty();
-            final featured =
-                products.where((product) => product.isFeatured).toList();
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
-              children: [
-                _WelcomeBanner(
-                    name: SupabaseConfig.client.auth.currentUser?.userMetadata?['name'] as String?),
-                const SizedBox(height: 14),
-                const _FlashSaleBanner(),
-                const SizedBox(height: 28),
-                const _SectionTitle(title: 'Shop by category'),
-                const SizedBox(height: 14),
-                const _CategoryStrip(),
-                const SizedBox(height: 28),
-                _SectionTitle(
-                  title: 'Picked for you',
-                  trailing: Text('${products.length} finds'),
-                ),
-                const SizedBox(height: 14),
-                _ProductGrid(
-                    products: featured.isNotEmpty ? featured : products),
-                if (featured.isNotEmpty) ...[
-                  const SizedBox(height: 26),
-                  const _SectionTitle(title: 'Explore the collection'),
-                  const SizedBox(height: 14),
-                  _ProductGrid(products: products),
-                ],
-              ],
-            );
-          },
+        IconButton(
+          tooltip: 'Your cart',
+          onPressed: () => context.push('/customer/cart'),
+          icon: const Icon(Icons.shopping_cart_outlined),
         ),
-      );
+        IconButton(
+          tooltip: 'My orders',
+          onPressed: () => context.push('/customer/orders'),
+          icon: const Icon(Icons.receipt_long_outlined),
+        ),
+      ],
+      child: FutureBuilder<List<ProductModel>>(
+        future: ProductRepository().getProducts(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const _LoadingCatalog();
+          }
+          if (snapshot.hasError) return const _CatalogError();
+          final products = snapshot.data ?? const <ProductModel>[];
+          if (products.isEmpty) return const _CatalogEmpty();
+          final featured =
+              products.where((product) => product.isFeatured).toList();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
+            children: [
+              _WelcomeBanner(
+                  name: SupabaseConfig.client.auth.currentUser
+                      ?.userMetadata?['name'] as String?),
+              const SizedBox(height: 14),
+              const _FlashSaleBanner(),
+              const SizedBox(height: 28),
+              const _SectionTitle(title: 'Shop by category'),
+              const SizedBox(height: 14),
+              const _CategoryStrip(),
+              const SizedBox(height: 28),
+              _SectionTitle(
+                title: 'Picked for you',
+                trailing: Text('${products.length} finds'),
+              ),
+              const SizedBox(height: 14),
+              _ProductGrid(products: featured.isNotEmpty ? featured : products),
+              if (featured.isNotEmpty) ...[
+                const SizedBox(height: 26),
+                const _SectionTitle(title: 'Explore the collection'),
+                const SizedBox(height: 14),
+                _ProductGrid(products: products),
+              ],
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 
@@ -192,28 +199,28 @@ class CategoriesScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.78),
-                              borderRadius: BorderRadius.circular(15),
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.78),
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: Icon(
+                                _categoryIcon(index),
+                                color: Theme.of(context).colorScheme.onSurface,
+                                size: 23,
+                              ),
                             ),
-                            child: Icon(
-                              _categoryIcon(index),
-                              color: Theme.of(context).colorScheme.onSurface,
-                              size: 23,
-                            ),
-                          ),
                             Text(
-                            category.replaceAll('-', ' '),
+                              category.replaceAll('-', ' '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context)
                                   .textTheme
-                                .titleSmall
+                                  .titleSmall
                                   ?.copyWith(
-                                  color: AppTheme.ink,
+                                    color: AppTheme.ink,
                                     fontWeight: FontWeight.w700,
                                   ),
                             ),
@@ -663,10 +670,7 @@ class CustomerProfileScreen extends StatelessWidget {
                       Text(
                         'Sign in to save favorites, track orders and make checkout quicker.',
                         textAlign: TextAlign.center,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Theme.of(context)
                                   .colorScheme
                                   .onSurfaceVariant,
@@ -679,13 +683,14 @@ class CustomerProfileScreen extends StatelessWidget {
                         child: FilledButton.icon(
                           onPressed: () => context.go('/login'),
                           icon: const Icon(Icons.login_rounded),
-                          label: const Text('Sign in'),
+                          label: Text(buyoraText(context, 'Sign in')),
                         ),
                       ),
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: () => context.push('/register'),
-                        child: const Text('Create a free account'),
+                        child:
+                            Text(buyoraText(context, 'Create a free account')),
                       ),
                       const SizedBox(height: 12),
                       const Divider(),
@@ -701,11 +706,10 @@ class CustomerProfileScreen extends StatelessWidget {
                             ? 'The light appearance is on'
                             : 'Switch from dark to light'),
                         value: isLightTheme,
-                        onChanged: (enabled) => context
-                            .read<ThemeProvider>()
-                            .setThemeMode(
-                              enabled ? ThemeMode.light : ThemeMode.dark,
-                            ),
+                        onChanged: (enabled) =>
+                            context.read<ThemeProvider>().setThemeMode(
+                                  enabled ? ThemeMode.light : ThemeMode.dark,
+                                ),
                       ),
                     ],
                   ),
@@ -750,10 +754,11 @@ class CustomerProfileScreen extends StatelessWidget {
                             'Buyora customer',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -771,7 +776,7 @@ class CustomerProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Text('APPEARANCE',
+          Text(buyoraText(context, 'APPEARANCE'),
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     letterSpacing: 1.4,
                     fontWeight: FontWeight.w800,
@@ -785,20 +790,36 @@ class CustomerProfileScreen extends StatelessWidget {
                     ? Icons.light_mode_rounded
                     : Icons.dark_mode_rounded,
               ),
-              title: const Text('Light theme'),
+              title: Text(buyoraText(context, 'Light theme')),
               subtitle: Text(isLightTheme
-                  ? 'The light appearance is on'
-                  : 'Switch from dark to light'),
+                  ? buyoraText(context, 'The light appearance is on')
+                  : buyoraText(context, 'Switch from dark to light')),
               value: isLightTheme,
-              onChanged: (enabled) => context
-                  .read<ThemeProvider>()
-                  .setThemeMode(
-                    enabled ? ThemeMode.light : ThemeMode.dark,
-                  ),
+              onChanged: (enabled) =>
+                  context.read<ThemeProvider>().setThemeMode(
+                        enabled ? ThemeMode.light : ThemeMode.dark,
+                      ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: _ProfileActionIcon(icon: Icons.translate_rounded),
+              title: Text(buyoraText(context, 'Language')),
+              subtitle: Text(buyoraText(context, 'Arabic / English')),
+              trailing: Text(
+                Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'ع'
+                    : 'EN',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+              ),
+              onTap: () => context.read<LanguageProvider>().toggleLanguage(),
             ),
           ),
           const SizedBox(height: 24),
-          Text('MY BUYORA ACCOUNT',
+          Text(buyoraText(context, 'MY BUYORA ACCOUNT'),
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     letterSpacing: 1.4,
                     fontWeight: FontWeight.w800,
@@ -841,13 +862,14 @@ class CustomerProfileScreen extends StatelessWidget {
                 _ProfileMenuTile(
                   icon: Icons.visibility_outlined,
                   title: 'Recently Viewed',
-                  onTap: () => context.push('/customer/profile/recently-viewed'),
+                  onTap: () =>
+                      context.push('/customer/profile/recently-viewed'),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
-          Text('MY SETTINGS',
+          Text(buyoraText(context, 'MY SETTINGS'),
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     letterSpacing: 1.4,
                     fontWeight: FontWeight.w800,
@@ -887,8 +909,7 @@ class CustomerProfileScreen extends StatelessWidget {
                 _ProfileMenuTile(
                   icon: Icons.notifications_none_rounded,
                   title: 'Notification Preferences',
-                  onTap: () =>
-                      context.push('/customer/profile/notifications'),
+                  onTap: () => context.push('/customer/profile/notifications'),
                 ),
                 const Divider(height: 1),
                 _ProfileMenuTile(
@@ -906,7 +927,7 @@ class CustomerProfileScreen extends StatelessWidget {
                 icon: Icons.logout_rounded,
                 isDestructive: true,
               ),
-              title: const Text('Log out'),
+              title: Text(buyoraText(context, 'Log out')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () async {
                 await SupabaseConfig.client.auth.signOut();
@@ -963,7 +984,7 @@ class _ProfileMenuTile extends StatelessWidget {
           icon: icon,
           isDestructive: isDestructive,
         ),
-        title: Text(title),
+        title: Text(buyoraText(context, title)),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: onTap,
       );
@@ -1038,13 +1059,15 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       fit: StackFit.expand,
                       children: [
                         ColoredBox(
-                          color: Theme.of(context).colorScheme.surfaceContainerLow,
+                          color:
+                              Theme.of(context).colorScheme.surfaceContainerLow,
                           child: Padding(
                             padding: const EdgeInsets.all(18),
                             child: CachedNetworkImage(
                               imageUrl: product.thumbnail,
                               fit: BoxFit.contain,
-                              placeholder: (context, url) => const _ImageLoading(),
+                              placeholder: (context, url) =>
+                                  const _ImageLoading(),
                               errorWidget: (context, url, error) =>
                                   const _ImageUnavailable(),
                             ),
@@ -1154,12 +1177,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         const SizedBox(width: 10),
                         Text(
                           '\$${product.price.toStringAsFixed(2)}',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
                         ),
                       ],
                     ],
@@ -1274,7 +1298,8 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<Map<String, dynamic>>>(
         future: _reviews,
         builder: (context, snapshot) {
           final reviews = snapshot.data ?? const <Map<String, dynamic>>[];
@@ -1336,7 +1361,8 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
                         icon: _openingReview
                             ? const SizedBox.square(
                                 dimension: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(Icons.rate_review_outlined),
                         label: const Text('Rate this product'),
@@ -1368,17 +1394,20 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.verified_user_outlined, size: 17),
+                              const Icon(Icons.verified_user_outlined,
+                                  size: 17),
                               const SizedBox(width: 7),
                               Text('Buyora customer',
-                                  style: Theme.of(context).textTheme.labelMedium),
+                                  style:
+                                      Theme.of(context).textTheme.labelMedium),
                               const Spacer(),
                               const Icon(Icons.star_rounded,
                                   color: AppTheme.secondary, size: 17),
                               Text('${review['rating']}/5'),
                             ],
                           ),
-                          if ((review['title'] as String? ?? '').isNotEmpty) ...[
+                          if ((review['title'] as String? ?? '')
+                              .isNotEmpty) ...[
                             const SizedBox(height: 9),
                             Text(review['title'] as String,
                                 style: Theme.of(context)
@@ -1432,7 +1461,8 @@ class _RatingDistributionRow extends StatelessWidget {
               value: total == 0 ? 0 : count / total,
               minHeight: 7,
               borderRadius: BorderRadius.circular(8),
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              backgroundColor:
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
             ),
           ),
           const SizedBox(width: 9),
@@ -1661,10 +1691,10 @@ class _CatalogScaffold extends StatelessWidget {
             children: [
               const BrandMark(size: 36),
               const SizedBox(width: 10),
-              Text(title),
+              Text(buyoraText(context, title)),
             ],
           ),
-          actions: actions,
+          actions: [...actions, const LanguageToggleButton()],
         ),
         body: child,
       );
@@ -1878,8 +1908,7 @@ class _FlashSaleBannerState extends State<_FlashSaleBanner> {
                       const SizedBox(width: 5),
                       AnimatedSwitcher(
                         duration: AppMotion.quick,
-                        transitionBuilder: (child, animation) =>
-                            FadeTransition(
+                        transitionBuilder: (child, animation) => FadeTransition(
                           opacity: animation,
                           child: SlideTransition(
                             position: Tween<Offset>(
@@ -1949,7 +1978,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         children: [
           Expanded(
-            child: Text(title,
+            child: Text(buyoraText(context, title),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     )),
@@ -2130,9 +2159,8 @@ class _ProductCard extends StatelessWidget {
                                 .textTheme
                                 .titleSmall
                                 ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
                                   fontWeight: FontWeight.w800,
                                 ),
                           ),
@@ -2189,9 +2217,8 @@ class _BuyNowButtonState extends State<_BuyNowButton> {
         height: 54,
         width: double.infinity,
         child: OutlinedButton.icon(
-          onPressed: widget.product.stock <= 0 || _isOpeningCheckout
-              ? null
-              : _buyNow,
+          onPressed:
+              widget.product.stock <= 0 || _isOpeningCheckout ? null : _buyNow,
           icon: _isOpeningCheckout
               ? const SizedBox.square(
                   dimension: 18,
@@ -2256,7 +2283,8 @@ class _FavoriteButtonState extends State<_FavoriteButton> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not update favorites. Try again.')),
+          const SnackBar(
+              content: Text('Could not update favorites. Try again.')),
         );
       }
     }
@@ -2298,7 +2326,9 @@ class _FavoriteButtonState extends State<_FavoriteButton> {
                         child: FadeTransition(opacity: animation, child: child),
                       ),
                       child: Icon(
-                        isFavorite ? Icons.favorite_rounded : Icons.favorite_border,
+                        isFavorite
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border,
                         key: ValueKey(isFavorite),
                         size: 20,
                         color: isFavorite ? AppTheme.secondary : AppTheme.ink,
@@ -2360,12 +2390,12 @@ class _EmptyMessage extends StatelessWidget {
                   size: 42,
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(height: 14),
-              Text(title,
+              Text(buyoraText(context, title),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       )),
               const SizedBox(height: 6),
-              Text(subtitle,
+              Text(buyoraText(context, subtitle),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall),
             ],
