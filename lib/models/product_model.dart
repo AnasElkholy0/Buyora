@@ -29,6 +29,10 @@ class ProductModel {
   final bool isFeatured;
   final bool isActive;
 
+  // The imported demo catalog gives nearly every item a small sale value.
+  // Keep the visible offer badge for meaningful discounts only.
+  bool get hasPromotionalOffer => discountPercentage >= 15;
+
   double get discountedPrice => price * (1 - discountPercentage / 100);
 
   factory ProductModel.fromMap(String id, Map<String, dynamic> data) {

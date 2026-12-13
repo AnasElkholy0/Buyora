@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/product_model.dart';
 import '../../../shared/widgets/entrance_animation.dart';
 import '../../../shared/utils/buyora_text.dart';
+import '../../../shared/utils/buyora_catalog_text.dart';
 import '../products/product_repository.dart';
 import 'profile_repository.dart';
 
@@ -89,11 +90,12 @@ class ProfileSectionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = _sections[section];
     if (data == null) {
-      return const Scaffold(
-        body: Center(child: Text('This profile section is unavailable.')),
+      return Scaffold(
+        body: Center(
+            child: Text(
+                buyoraText(context, 'This profile section is unavailable.'))),
       );
     }
-    final colors = Theme.of(context).colorScheme;
     final email = SupabaseConfig.client.auth.currentUser?.email;
     return Scaffold(
       appBar: AppBar(title: Text(buyoraText(context, data.title))),
@@ -129,7 +131,7 @@ class ProfileSectionScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'BUYORA',
+                            buyoraText(context, 'BUYORA'),
                             style: Theme.of(context)
                                 .textTheme
                                 .labelSmall
@@ -278,7 +280,7 @@ class _InboxContentState extends State<_InboxContent> {
                     _reload();
                   },
                   icon: const Icon(Icons.done_all_rounded),
-                  label: const Text('Mark all read'),
+                  label: Text(buyoraText(context, 'Mark all read')),
                 ),
               ),
               for (final item in items)
@@ -349,7 +351,7 @@ class _VouchersContentState extends State<_VouchersContent> {
                     title: Text(voucher['code'] as String? ?? ''),
                     subtitle: Text(_voucherDescription(voucher)),
                     trailing: IconButton(
-                      tooltip: 'Copy voucher code',
+                      tooltip: buyoraText(context, 'Copy voucher code'),
                       icon: const Icon(Icons.copy_rounded),
                       onPressed: () async {
                         await Clipboard.setData(ClipboardData(
@@ -357,8 +359,9 @@ class _VouchersContentState extends State<_VouchersContent> {
                         ));
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('Voucher code copied')),
+                            SnackBar(
+                                content: Text(buyoraText(
+                                    context, 'Voucher code copied'))),
                           );
                         }
                       },
@@ -436,7 +439,7 @@ class _RecentlyViewedContentState extends State<_RecentlyViewedContent> {
                         .setStringList('buyora.recent_products', []);
                     if (mounted) setState(() => _products = _load());
                   },
-                  child: const Text('Clear history'),
+                  child: Text(buyoraText(context, 'Clear history')),
                 ),
               ),
               for (final product in products)
@@ -455,7 +458,7 @@ class _RecentlyViewedContentState extends State<_RecentlyViewedContent> {
                         ),
                       ),
                     ),
-                    title: Text(product.title,
+                    title: Text(buyoraProductName(context, product.title),
                         maxLines: 2, overflow: TextOverflow.ellipsis),
                     subtitle:
                         Text('\$${product.discountedPrice.toStringAsFixed(2)}'),
@@ -516,26 +519,28 @@ class _PaymentSettingsContentState extends State<_PaymentSettingsContent> {
           try {
             await _repository.updatePreferences(paymentMethod: value);
           } catch (_) {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('Could not save payment preference')),
-              );
-            }
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                  content: Text(buyoraText(
+                      context, 'Could not save payment preference'))),
+            );
           }
         },
-        child: const Column(
+        child: Column(
           children: [
             RadioListTile<String>(
               value: 'cash_on_delivery',
-              title: Text('Cash on delivery'),
-              subtitle: Text('Pay when your order arrives'),
+              title: Text(buyoraText(context, 'Cash on delivery')),
+              subtitle:
+                  Text(buyoraText(context, 'Pay when your order arrives')),
             ),
             Divider(height: 1),
             RadioListTile<String>(
               value: 'demo_online',
-              title: Text('Online payment'),
-              subtitle: Text('Demo only · no real payment is charged'),
+              title: Text(buyoraText(context, 'Online payment')),
+              subtitle: Text(buyoraText(
+                  context, 'Demo only · no real payment is charged')),
             ),
           ],
         ),
@@ -604,7 +609,7 @@ class _AddressBookContentState extends State<_AddressBookContent> {
                 child: FilledButton.icon(
                   onPressed: _addAddress,
                   icon: const Icon(Icons.add_location_alt_outlined),
-                  label: const Text('Add address'),
+                  label: Text(buyoraText(context, 'Add address')),
                 ),
               ),
               const SizedBox(height: 12),
@@ -637,23 +642,23 @@ class _AddressBookContentState extends State<_AddressBookContent> {
                           }
                           _reload();
                         } catch (_) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Could not update address')),
-                            );
-                          }
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(buyoraText(
+                                    context, 'Could not update address'))),
+                          );
                         }
                       },
                       itemBuilder: (context) => [
                         if (!address.isDefault)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'default',
-                            child: Text('Make default'),
+                            child: Text(buyoraText(context, 'Make default')),
                           ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
-                          child: Text('Delete address'),
+                          child: Text(buyoraText(context, 'Delete address')),
                         ),
                       ],
                     ),
@@ -711,7 +716,7 @@ class _AddressFormDialogState extends State<_AddressFormDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Add delivery address'),
+        title: Text(buyoraText(context, 'Add delivery address')),
         content: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -727,7 +732,7 @@ class _AddressFormDialogState extends State<_AddressFormDialog> {
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _makeDefault,
-                  title: const Text('Make default address'),
+                  title: Text(buyoraText(context, 'Make default address')),
                   onChanged: (value) =>
                       setState(() => _makeDefault = value ?? false),
                 ),
@@ -738,7 +743,7 @@ class _AddressFormDialogState extends State<_AddressFormDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(buyoraText(context, 'Cancel')),
           ),
           FilledButton(
             onPressed: () {
@@ -755,7 +760,7 @@ class _AddressFormDialogState extends State<_AddressFormDialog> {
                 ),
               );
             },
-            child: const Text('Save'),
+            child: Text(buyoraText(context, 'Save')),
           ),
         ],
       );
@@ -809,9 +814,9 @@ class _NotificationPreferencesContentState
       child: SwitchListTile.adaptive(
         value: _enabled,
         secondary: const Icon(Icons.local_shipping_outlined),
-        title: const Text('Order updates'),
-        subtitle:
-            const Text('Show order confirmations and status changes in Inbox'),
+        title: Text(buyoraText(context, 'Order updates')),
+        subtitle: Text(buyoraText(
+            context, 'Show order confirmations and status changes in Inbox')),
         onChanged: (enabled) async {
           setState(() => _enabled = enabled);
           try {
@@ -866,15 +871,15 @@ class _AccountManagementContentState extends State<_AccountManagementContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Account details',
+                  Text(buyoraText(context, 'Account details'),
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 12),
                   Text('Email: ${widget.email ?? 'Not available'}'),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _name,
-                    decoration:
-                        const InputDecoration(labelText: 'Display name'),
+                    decoration: InputDecoration(
+                        labelText: buyoraText(context, 'Display name')),
                   ),
                   const SizedBox(height: 12),
                   if (_message != null) Text(_message!),
@@ -882,7 +887,7 @@ class _AccountManagementContentState extends State<_AccountManagementContent> {
                     onPressed: _saving ? null : _saveName,
                     child: _saving
                         ? const CircularProgressIndicator()
-                        : const Text('Save name'),
+                        : Text(buyoraText(context, 'Save name')),
                   ),
                 ],
               ),
@@ -892,8 +897,9 @@ class _AccountManagementContentState extends State<_AccountManagementContent> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.lock_reset_rounded),
-              title: const Text('Change password'),
-              subtitle: const Text('Send a password reset link to your email'),
+              title: Text(buyoraText(context, 'Change password')),
+              subtitle: Text(buyoraText(
+                  context, 'Send a password reset link to your email')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/forgot-password'),
             ),
@@ -961,7 +967,8 @@ class _ReviewsContentState extends State<_ReviewsContent> {
       if (mounted) {
         setState(_reload);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Thanks for your review')),
+          SnackBar(
+              content: Text(buyoraText(context, 'Thanks for your review'))),
         );
       }
     } catch (error) {
@@ -980,16 +987,17 @@ class _ReviewsContentState extends State<_ReviewsContent> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.rate_review_outlined),
-              title: const Text('Review any product'),
-              subtitle: const Text(
-                'You can rate and comment without waiting for delivery.',
+              title: Text(buyoraText(context, 'Review any product')),
+              subtitle: Text(
+                buyoraText(context,
+                    'You can rate and comment without waiting for delivery.'),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/customer/search'),
             ),
           ),
           const SizedBox(height: 16),
-          Text('Ready to review',
+          Text(buyoraText(context, 'Ready to review'),
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           FutureBuilder<List<Map<String, dynamic>>>(
@@ -1016,7 +1024,7 @@ class _ReviewsContentState extends State<_ReviewsContent> {
                         subtitle: Text('Order ${item['order_number'] ?? ''}'),
                         trailing: TextButton(
                           onPressed: () => _writeReview(item),
-                          child: const Text('Review'),
+                          child: Text(buyoraText(context, 'Review')),
                         ),
                       ),
                     ),
@@ -1025,7 +1033,8 @@ class _ReviewsContentState extends State<_ReviewsContent> {
             },
           ),
           const SizedBox(height: 18),
-          Text('Your reviews', style: Theme.of(context).textTheme.titleMedium),
+          Text(buyoraText(context, 'Your reviews'),
+              style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           FutureBuilder<List<Map<String, dynamic>>>(
             future: _reviews,
@@ -1097,7 +1106,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Tap a star to rate this product'),
+              Text(buyoraText(context, 'Tap a star to rate this product')),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -1125,12 +1134,13 @@ class _ReviewDialogState extends State<_ReviewDialog> {
               TextField(
                 controller: _body,
                 maxLines: 4,
-                decoration: const InputDecoration(labelText: 'Add comment'),
+                decoration: InputDecoration(
+                    labelText: buyoraText(context, 'Add comment')),
               ),
               TextField(
                 controller: _title,
-                decoration:
-                    const InputDecoration(labelText: 'Review title (optional)'),
+                decoration: InputDecoration(
+                    labelText: buyoraText(context, 'Review title (optional)')),
               ),
             ],
           ),
@@ -1138,12 +1148,14 @@ class _ReviewDialogState extends State<_ReviewDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+              child: Text(buyoraText(context, 'Cancel'))),
           FilledButton(
             onPressed: () {
               if (_body.text.trim().length < 2) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Add a short comment.')),
+                  SnackBar(
+                      content:
+                          Text(buyoraText(context, 'Add a short comment.'))),
                 );
                 return;
               }
@@ -1152,7 +1164,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                 _ReviewDraft(_rating, _title.text.trim(), _body.text.trim()),
               );
             },
-            child: const Text('Submit review'),
+            child: Text(buyoraText(context, 'Submit review')),
           ),
         ],
       );
@@ -1179,7 +1191,8 @@ class _PrivacyPolicyContent extends StatelessWidget {
               _policySection(context, 'Storage and control',
                   'Buyora uses Supabase to store account and shopping data. You can remove saved addresses and favorites in the app. Order records may be retained to operate the store.'),
               Text(
-                'This in-app summary should be reviewed and completed with Buyora support contact details before public release.',
+                buyoraText(context,
+                    'This in-app summary should be reviewed and completed with Buyora support contact details before public release.'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:buyora/shared/utils/buyora_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,37 +64,24 @@ class _BootstrapScreenState extends State<BootstrapScreen> {
 
   Future<void> _resolveOnboarding() async {
     var completed = false;
-    var introCompleted = false;
     try {
       final preferences = SharedPreferencesAsync();
-      completed = await preferences.getBool('buyora.onboarding_complete') ?? false;
-      introCompleted =
-          await preferences.getBool('buyora.brand_intro_complete') ?? false;
+      completed =
+          await preferences.getBool('buyora.onboarding_complete') ?? false;
     } catch (_) {
       // If local preferences are unavailable, continue with the first-run flow.
     }
     if (!mounted) return;
     _onboardingCompleted = completed;
-    if (!introCompleted) {
-      setState(() {
-        _showBrandIntro = true;
-        _isCheckingOnboarding = false;
-      });
-      return;
-    }
-    if (_onboardingCompleted) {
-      context.go(AppRoutes.customer);
-      return;
-    }
-    setState(() => _isCheckingOnboarding = false);
+    // Play the short brand reveal on every cold app launch. Returning users
+    // continue directly to the store when the reveal finishes.
+    setState(() {
+      _showBrandIntro = true;
+      _isCheckingOnboarding = false;
+    });
   }
 
-  Future<void> _finishBrandIntro() async {
-    try {
-      await SharedPreferencesAsync().setBool('buyora.brand_intro_complete', true);
-    } catch (_) {
-      // Navigation should still work if the intro flag cannot be saved.
-    }
+  void _finishBrandIntro() {
     if (!mounted) return;
     if (_onboardingCompleted) {
       context.go(AppRoutes.customer);
@@ -112,7 +100,8 @@ class _BootstrapScreenState extends State<BootstrapScreen> {
     if (_isFinishing) return;
     setState(() => _isFinishing = true);
     try {
-      await SharedPreferencesAsync().setBool('buyora.onboarding_complete', true);
+      await SharedPreferencesAsync()
+          .setBool('buyora.onboarding_complete', true);
     } catch (_) {
       // Continue into the store even if onboarding state cannot be persisted.
     }
@@ -172,7 +161,9 @@ class _BootstrapScreenState extends State<BootstrapScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  TextButton(onPressed: _finish, child: const Text('Skip')),
+                  TextButton(
+                      onPressed: _finish,
+                      child: Text(buyoraText(context, 'Skip'))),
                 ],
               ),
             ),
@@ -357,7 +348,8 @@ class _BrandIntroState extends State<_BrandIntro>
                               child: Transform.scale(
                                 scale: 0.55 + logoReveal.value * 0.45,
                                 child: Opacity(
-                                  opacity: logoReveal.value.clamp(0, 1).toDouble(),
+                                  opacity:
+                                      logoReveal.value.clamp(0, 1).toDouble(),
                                   child: const BrandMark(size: 138, glow: true),
                                 ),
                               ),
@@ -393,8 +385,8 @@ class _BrandIntroState extends State<_BrandIntro>
                       opacity: wordReveal.value.clamp(0, 1).toDouble(),
                       child: Transform.translate(
                         offset: Offset(0, 14 * (1 - wordReveal.value)),
-                        child: const Text(
-                          'BUYORA',
+                        child: Text(
+                          buyoraText(context, 'BUYORA'),
                           style: TextStyle(
                             color: AppTheme.offWhite,
                             fontSize: 30,
@@ -407,8 +399,8 @@ class _BrandIntroState extends State<_BrandIntro>
                     const SizedBox(height: 12),
                     Opacity(
                       opacity: taglineReveal.value.clamp(0, 1).toDouble(),
-                      child: const Text(
-                        'SHOP SMARTER. LIVE BETTER.',
+                      child: Text(
+                        buyoraText(context, 'SHOP SMARTER. LIVE BETTER.'),
                         style: TextStyle(
                           color: AppTheme.softGray,
                           fontSize: 11,
@@ -427,9 +419,9 @@ class _BrandIntroState extends State<_BrandIntro>
             right: 12,
             child: SafeArea(
               child: TextButton(
-              onPressed: _skip,
+                onPressed: _skip,
                 style: TextButton.styleFrom(foregroundColor: AppTheme.softGray),
-                child: const Text('Skip'),
+                child: Text(buyoraText(context, 'Skip')),
               ),
             ),
           ),
@@ -643,15 +635,6 @@ class _FloatingBadge extends StatelessWidget {
         ),
         child: Icon(icon, color: color, size: 23),
       );
-}
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => BrandMark(size: size);
 }
 
 class _OnboardingContent {

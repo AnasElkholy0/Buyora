@@ -156,8 +156,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Full name',
+                decoration: InputDecoration(
+                  labelText: buyoraText(context, 'Full name'),
                   prefixIcon: Icon(Icons.person_outline_rounded),
                 ),
                 validator: (value) => value == null || value.trim().length < 2
@@ -172,7 +172,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 obscureText: _obscurePassword,
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
-                  labelText: 'Password',
+                  labelText: buyoraText(context, 'Password'),
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
                   suffixIcon: IconButton(
                     onPressed: () =>
@@ -192,8 +192,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 obscureText: _obscurePassword,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
-                  labelText: 'Confirm password',
+                decoration: InputDecoration(
+                  labelText: buyoraText(context, 'Confirm password'),
                   prefixIcon: Icon(Icons.verified_user_outlined),
                 ),
                 validator: (value) =>
@@ -293,12 +293,12 @@ class _AuthScaffold extends StatelessWidget {
       backgroundColor: AppTheme.charcoal,
       body: Stack(
         children: [
-          Positioned(
+          const Positioned(
             top: -110,
             right: -80,
             child: _AuthOrb(size: 290, opacity: 0.06),
           ),
-          Positioned(
+          const Positioned(
             bottom: -140,
             left: -120,
             child: _AuthOrb(size: 340, opacity: 0.055),
@@ -327,10 +327,10 @@ class _AuthScaffold extends StatelessWidget {
                         const SizedBox(height: 22),
                         Row(
                           children: [
-                            const BrandMark(size: 50, glow: true),
-                            const SizedBox(width: 12),
-                            const Text(
-                              'BUYORA',
+                            BrandMark(size: 50, glow: true),
+                            SizedBox(width: 12),
+                            Text(
+                              buyoraText(context, 'BUYORA'),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 17,
@@ -338,8 +338,8 @@ class _AuthScaffold extends StatelessWidget {
                                 letterSpacing: 2.2,
                               ),
                             ),
-                            const Spacer(),
-                            const LanguageToggleButton(),
+                            Spacer(),
+                            LanguageToggleButton(),
                           ],
                         ),
                         const SizedBox(height: 28),
@@ -438,8 +438,8 @@ class _EmailField extends StatelessWidget {
         textCapitalization: TextCapitalization.none,
         autocorrect: false,
         textInputAction: TextInputAction.next,
-        decoration: const InputDecoration(
-          labelText: 'Email address',
+        decoration: InputDecoration(
+          labelText: buyoraText(context, 'Email address'),
           prefixIcon: Icon(Icons.mail_outline_rounded),
         ),
         validator: (value) {

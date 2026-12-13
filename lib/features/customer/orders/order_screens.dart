@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/services/supabase_data.dart';
 import '../../../shared/widgets/entrance_animation.dart';
 import '../../../shared/utils/buyora_text.dart';
+import '../../../shared/utils/buyora_catalog_text.dart';
 import 'order_repository.dart';
 
 class MyOrdersScreen extends StatefulWidget {
@@ -144,7 +145,7 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
                           children: [
                             Expanded(
                                 child: Text(
-                                    '${item['title'] ?? 'Product'} × ${item['quantity'] ?? 0}')),
+                                    '${buyoraProductName(context, item['title'] as String? ?? 'Product')} × ${item['quantity'] ?? 0}')),
                             Text(_money(_number(item['unitPriceMinor']) *
                                 _number(item['quantity']) /
                                 100)),

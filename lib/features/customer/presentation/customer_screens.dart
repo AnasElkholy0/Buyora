@@ -1,14 +1,15 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:buyora/shared/utils/buyora_catalog_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/services/supabase_client.dart';
-import '../../../core/services/supabase_data.dart';
+import '../../../core/services/supabase_rest_api.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/product_model.dart';
@@ -20,6 +21,7 @@ import '../../../shared/utils/buyora_text.dart';
 import '../../../shared/widgets/language_toggle_button.dart';
 import '../cart/cart_repository.dart';
 import '../products/favorite_store.dart';
+import '../products/catalog_provider.dart';
 import '../products/product_repository.dart';
 import '../profile/profile_repository.dart';
 
@@ -35,7 +37,11 @@ class CustomerShell extends StatelessWidget {
           minimum: const EdgeInsets.fromLTRB(14, 4, 14, 10),
           child: Container(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+              color: Theme.of(context).colorScheme.surface.withValues(
+                    alpha: Theme.of(context).brightness == Brightness.dark
+                        ? 0.68
+                        : 0.74,
+                  ),
               borderRadius: BorderRadius.circular(25),
               border: Border.all(
                 color: Theme.of(context)
@@ -52,27 +58,31 @@ class CustomerShell extends StatelessWidget {
               ],
             ),
             clipBehavior: Clip.antiAlias,
-            child: NavigationBar(
-              selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: (index) => navigationShell.goBranch(index),
-              backgroundColor: Colors.transparent,
-              destinations: [
-                NavigationDestination(
-                    icon: const Icon(Icons.home_outlined),
-                    label: buyoraText(context, 'Home')),
-                NavigationDestination(
-                    icon: const Icon(Icons.grid_view_rounded),
-                    label: buyoraText(context, 'Categories')),
-                NavigationDestination(
-                    icon: const Icon(Icons.search_rounded),
-                    label: buyoraText(context, 'Search')),
-                NavigationDestination(
-                    icon: const Icon(Icons.favorite_border_rounded),
-                    label: buyoraText(context, 'Favorites')),
-                NavigationDestination(
-                    icon: const Icon(Icons.person_outline_rounded),
-                    label: buyoraText(context, 'Profile')),
-              ],
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: NavigationBar(
+                selectedIndex: navigationShell.currentIndex,
+                onDestinationSelected: (index) =>
+                    navigationShell.goBranch(index),
+                backgroundColor: Colors.transparent,
+                destinations: [
+                  NavigationDestination(
+                      icon: const Icon(Icons.home_outlined),
+                      label: buyoraText(context, 'Home')),
+                  NavigationDestination(
+                      icon: const Icon(Icons.grid_view_rounded),
+                      label: buyoraText(context, 'Categories')),
+                  NavigationDestination(
+                      icon: const Icon(Icons.search_rounded),
+                      label: buyoraText(context, 'Search')),
+                  NavigationDestination(
+                      icon: const Icon(Icons.favorite_border_rounded),
+                      label: buyoraText(context, 'Favorites')),
+                  NavigationDestination(
+                      icon: const Icon(Icons.person_outline_rounded),
+                      label: buyoraText(context, 'Profile')),
+                ],
+              ),
             ),
           ),
         ),
@@ -85,6 +95,7 @@ class CustomerHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final guest = SupabaseConfig.client.auth.currentUser == null;
+    final catalog = context.watch<CatalogProvider>();
     return _CatalogScaffold(
       title: 'Discover',
       actions: [
@@ -94,23 +105,28 @@ class CustomerHomeScreen extends StatelessWidget {
             child: Text(buyoraText(context, 'Sign in')),
           ),
         IconButton(
-          tooltip: 'Your cart',
+          tooltip: buyoraText(context, 'Your cart'),
           onPressed: () => context.push('/customer/cart'),
           icon: const Icon(Icons.shopping_cart_outlined),
         ),
         IconButton(
-          tooltip: 'My orders',
+          tooltip: buyoraText(context, 'My orders'),
           onPressed: () => context.push('/customer/orders'),
           icon: const Icon(Icons.receipt_long_outlined),
         ),
       ],
       child: FutureBuilder<List<ProductModel>>(
-        future: ProductRepository().getProducts(),
+        future: catalog.products(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const _LoadingCatalog();
           }
-          if (snapshot.hasError) return const _CatalogError();
+          if (snapshot.hasError) {
+            return _CatalogError(
+              error: snapshot.error!,
+              onRetry: () => context.read<CatalogProvider>().retryProducts(),
+            );
+          }
           final products = snapshot.data ?? const <ProductModel>[];
           if (products.isEmpty) return const _CatalogEmpty();
           final featured =
@@ -121,9 +137,13 @@ class CustomerHomeScreen extends StatelessWidget {
               _WelcomeBanner(
                   name: SupabaseConfig.client.auth.currentUser
                       ?.userMetadata?['name'] as String?),
-              const SizedBox(height: 14),
-              const _FlashSaleBanner(),
-              const SizedBox(height: 28),
+              if (products.any((product) => product.hasPromotionalOffer)) ...[
+                const SizedBox(height: 14),
+                const _FlashSaleBanner(),
+                const SizedBox(height: 14),
+                _OffersCarousel(products: products),
+              ],
+              const SizedBox(height: 26),
               const _SectionTitle(title: 'Shop by category'),
               const SizedBox(height: 14),
               const _CategoryStrip(),
@@ -152,89 +172,97 @@ class CategoriesScreen extends StatelessWidget {
   const CategoriesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => _CatalogScaffold(
-        title: 'Categories',
-        child: FutureBuilder<List<String>>(
-          future: ProductRepository().getCategories(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const _LoadingCatalog();
-            }
-            if (snapshot.hasError) return const _CatalogError();
-            final categories = snapshot.data ?? const <String>[];
-            if (categories.isEmpty) return const _CatalogEmpty();
-            return GridView.builder(
-              padding: const EdgeInsets.all(20),
-              itemCount: categories.length,
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 220,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.25,
-              ),
-              itemBuilder: (context, index) {
-                final category = categories[index];
-                return EntranceAnimation(
-                  delay: Duration(milliseconds: (index < 6 ? index : 6) * 45),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => context.push(
-                      '/customer/categories/${Uri.encodeComponent(category)}',
-                    ),
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            _categoryTint(index),
-                            _categoryTint(index).withValues(alpha: 0.55),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(20),
+  Widget build(BuildContext context) {
+    final catalog = context.watch<CatalogProvider>();
+    return _CatalogScaffold(
+      title: 'Categories',
+      child: FutureBuilder<List<String>>(
+        future: catalog.categories,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const _LoadingCatalog();
+          }
+          if (snapshot.hasError) {
+            return _CatalogError(
+              error: snapshot.error!,
+              onRetry: () => context.read<CatalogProvider>().retryCategories(),
+            );
+          }
+          final categories = snapshot.data ?? const <String>[];
+          if (categories.isEmpty) return const _CatalogEmpty();
+          return GridView.builder(
+            padding: const EdgeInsets.all(20),
+            itemCount: categories.length,
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 220,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.25,
+            ),
+            itemBuilder: (context, index) {
+              final category = categories[index];
+              return EntranceAnimation(
+                delay: Duration(milliseconds: (index < 6 ? index : 6) * 45),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => context.push(
+                    '/customer/categories/${Uri.encodeComponent(category)}',
+                  ),
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          _categoryTint(index),
+                          _categoryTint(index).withValues(alpha: 0.55),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.78),
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                              child: Icon(
-                                _categoryIcon(index),
-                                color: Theme.of(context).colorScheme.onSurface,
-                                size: 23,
-                              ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.78),
+                              borderRadius: BorderRadius.circular(15),
                             ),
-                            Text(
-                              category.replaceAll('-', ' '),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
-                                  ?.copyWith(
-                                    color: AppTheme.ink,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                            child: Icon(
+                              _categoryIcon(index),
+                              color: Theme.of(context).colorScheme.onSurface,
+                              size: 23,
                             ),
-                          ],
-                        ),
+                          ),
+                          Text(
+                            buyoraCategoryName(context, category),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
+                                  color: AppTheme.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                );
-              },
-            );
-          },
-        ),
-      );
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
 }
 
 class ProductCategoryScreen extends StatelessWidget {
@@ -243,35 +271,40 @@ class ProductCategoryScreen extends StatelessWidget {
   final String category;
 
   @override
-  Widget build(BuildContext context) => _CatalogScaffold(
-        title: category
-            .split('-')
-            .map((part) => part.isEmpty
-                ? part
-                : '${part[0].toUpperCase()}${part.substring(1)}')
-            .join(' '),
-        child: FutureBuilder<List<ProductModel>>(
-          future: ProductRepository().getProducts(category: category),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const _LoadingCatalog();
-            }
-            if (snapshot.hasError) return const _CatalogError();
-            final products = snapshot.data ?? const <ProductModel>[];
-            if (products.isEmpty) {
-              return const _EmptyMessage(
-                icon: Icons.inventory_2_outlined,
-                title: 'No products in this category yet',
-                subtitle: 'New products will appear here when they are added.',
-              );
-            }
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              children: [_ProductGrid(products: products)],
+  Widget build(BuildContext context) {
+    final catalog = context.watch<CatalogProvider>();
+    return _CatalogScaffold(
+      title: buyoraCategoryName(context, category),
+      child: FutureBuilder<List<ProductModel>>(
+        future: catalog.products(category: category),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const _LoadingCatalog();
+          }
+          if (snapshot.hasError) {
+            return _CatalogError(
+              error: snapshot.error!,
+              onRetry: () => context
+                  .read<CatalogProvider>()
+                  .retryProducts(category: category),
             );
-          },
-        ),
-      );
+          }
+          final products = snapshot.data ?? const <ProductModel>[];
+          if (products.isEmpty) {
+            return const _EmptyMessage(
+              icon: Icons.inventory_2_outlined,
+              title: 'No products in this category yet',
+              subtitle: 'New products will appear here when they are added.',
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: [_ProductGrid(products: products)],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class ProductSearchScreen extends StatefulWidget {
@@ -290,13 +323,11 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
   double _minimumPrice = 0;
   double? _maximumPrice;
   double _minimumRating = 0;
-  late Future<List<ProductModel>> _productsFuture;
 
   @override
   void initState() {
     super.initState();
     _category = widget.initialCategory;
-    _productsFuture = ProductRepository().getProducts(category: _category);
   }
 
   @override
@@ -306,126 +337,138 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => _CatalogScaffold(
-        title: 'Search',
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _query,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        hintText: 'Products, brands, categories',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _query.text.isEmpty
-                            ? null
-                            : IconButton(
-                                onPressed: () {
-                                  _query.clear();
-                                  setState(() {});
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                      ),
+  Widget build(BuildContext context) {
+    final catalog = context.watch<CatalogProvider>();
+    return _CatalogScaffold(
+      title: 'Search',
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _query,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText:
+                          buyoraText(context, 'Products, brands, categories'),
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _query.text.isEmpty
+                          ? null
+                          : IconButton(
+                              onPressed: () {
+                                _query.clear();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            ),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  PopupMenuButton<String>(
-                    tooltip: 'Sort products',
-                    initialValue: _sort,
-                    onSelected: (value) => setState(() => _sort = value),
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
-                          value: 'Recommended', child: Text('Recommended')),
-                      PopupMenuItem(
-                          value: 'Price: low to high',
-                          child: Text('Price: low to high')),
-                      PopupMenuItem(
-                          value: 'Price: high to low',
-                          child: Text('Price: high to low')),
-                      PopupMenuItem(
-                          value: 'Top rated', child: Text('Top rated')),
-                    ],
-                    child: Container(
-                      height: 54,
-                      width: 54,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(Icons.sort_rounded),
+                ),
+                const SizedBox(width: 10),
+                PopupMenuButton<String>(
+                  tooltip: buyoraText(context, 'Sort products'),
+                  initialValue: _sort,
+                  onSelected: (value) => setState(() => _sort = value),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                        value: 'Recommended',
+                        child: Text(buyoraText(context, 'Recommended'))),
+                    PopupMenuItem(
+                        value: 'Price: low to high',
+                        child: Text(buyoraText(context, 'Price: low to high'))),
+                    PopupMenuItem(
+                        value: 'Price: high to low',
+                        child: Text(buyoraText(context, 'Price: high to low'))),
+                    PopupMenuItem(
+                        value: 'Top rated',
+                        child: Text(buyoraText(context, 'Top rated'))),
+                  ],
+                  child: Container(
+                    height: 54,
+                    width: 54,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surface
+                          .withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(16),
                     ),
+                    child: const Icon(Icons.sort_rounded),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: 'Filter by price and rating',
-                    onPressed: _showFilters,
-                    icon: const Icon(Icons.filter_alt_outlined),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: buyoraText(context, 'Filter by price and rating'),
+                  onPressed: _showFilters,
+                  icon: const Icon(Icons.filter_alt_outlined),
+                ),
+              ],
             ),
-            Expanded(
-              child: FutureBuilder<List<ProductModel>>(
-                future: _productsFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const _LoadingCatalog();
-                  }
-                  if (snapshot.hasError) return const _CatalogError();
-                  final query = _query.text.trim().toLowerCase();
-                  final products = (snapshot.data ?? const <ProductModel>[])
-                      .where((product) =>
-                          query.isEmpty ||
-                          product.title.toLowerCase().contains(query) ||
-                          product.brand.toLowerCase().contains(query) ||
-                          product.category.toLowerCase().contains(query))
-                      .where(
-                          (product) => product.discountedPrice >= _minimumPrice)
-                      .where((product) =>
-                          _maximumPrice == null ||
-                          product.discountedPrice <= _maximumPrice!)
-                      .where((product) => product.rating >= _minimumRating)
-                      .toList();
-                  switch (_sort) {
-                    case 'Price: low to high':
-                      products.sort((a, b) =>
-                          a.discountedPrice.compareTo(b.discountedPrice));
-                    case 'Price: high to low':
-                      products.sort((a, b) =>
-                          b.discountedPrice.compareTo(a.discountedPrice));
-                    case 'Top rated':
-                      products.sort((a, b) => b.rating.compareTo(a.rating));
-                  }
-                  if (products.isEmpty) return const _CatalogEmpty();
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                    children: [
-                      if (_category != null)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: InputChip(
-                            label: Text(_category!),
-                            onDeleted: () => setState(() {
-                              _category = null;
-                              _productsFuture =
-                                  ProductRepository().getProducts();
-                            }),
-                          ),
-                        ),
-                      _ProductGrid(products: products),
-                    ],
+          ),
+          Expanded(
+            child: FutureBuilder<List<ProductModel>>(
+              future: catalog.products(category: _category),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const _LoadingCatalog();
+                }
+                if (snapshot.hasError) {
+                  return _CatalogError(
+                    error: snapshot.error!,
+                    onRetry: () => context
+                        .read<CatalogProvider>()
+                        .retryProducts(category: _category),
                   );
-                },
-              ),
+                }
+                final query = _query.text.trim().toLowerCase();
+                final products = (snapshot.data ?? const <ProductModel>[])
+                    .where((product) =>
+                        query.isEmpty ||
+                        product.title.toLowerCase().contains(query) ||
+                        product.brand.toLowerCase().contains(query) ||
+                        product.category.toLowerCase().contains(query))
+                    .where(
+                        (product) => product.discountedPrice >= _minimumPrice)
+                    .where((product) =>
+                        _maximumPrice == null ||
+                        product.discountedPrice <= _maximumPrice!)
+                    .where((product) => product.rating >= _minimumRating)
+                    .toList();
+                switch (_sort) {
+                  case 'Price: low to high':
+                    products.sort((a, b) =>
+                        a.discountedPrice.compareTo(b.discountedPrice));
+                  case 'Price: high to low':
+                    products.sort((a, b) =>
+                        b.discountedPrice.compareTo(a.discountedPrice));
+                  case 'Top rated':
+                    products.sort((a, b) => b.rating.compareTo(a.rating));
+                }
+                if (products.isEmpty) return const _CatalogEmpty();
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  children: [
+                    if (_category != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: InputChip(
+                          label: Text(buyoraCategoryName(context, _category!)),
+                          onDeleted: () => setState(() => _category = null),
+                        ),
+                      ),
+                    _ProductGrid(products: products),
+                  ],
+                );
+              },
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _showFilters() async {
     final minimumController = TextEditingController(
@@ -440,7 +483,7 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Filter products'),
+          title: Text(buyoraText(context, 'Filter products')),
           content: Form(
             key: formKey,
             child: Column(
@@ -453,8 +496,8 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
                         controller: minimumController,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        decoration:
-                            const InputDecoration(labelText: 'Min price'),
+                        decoration: InputDecoration(
+                            labelText: buyoraText(context, 'Min price')),
                         validator: _validatePrice,
                       ),
                     ),
@@ -464,8 +507,8 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
                         controller: maximumController,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        decoration:
-                            const InputDecoration(labelText: 'Max price'),
+                        decoration: InputDecoration(
+                            labelText: buyoraText(context, 'Max price')),
                         validator: _validatePrice,
                       ),
                     ),
@@ -474,7 +517,8 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
                 const SizedBox(height: 18),
                 Row(
                   children: [
-                    const Expanded(child: Text('Minimum rating')),
+                    Expanded(
+                        child: Text(buyoraText(context, 'Minimum rating'))),
                     Text(rating.toStringAsFixed(1)),
                   ],
                 ),
@@ -492,7 +536,7 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, (0, null, 0)),
-              child: const Text('Clear'),
+              child: Text(buyoraText(context, 'Clear')),
             ),
             FilledButton(
               onPressed: () {
@@ -502,7 +546,7 @@ class _ProductSearchScreenState extends State<ProductSearchScreen> {
                 if (maximum != null && maximum < minimum) return;
                 Navigator.pop(context, (minimum, maximum, rating));
               },
-              child: const Text('Apply'),
+              child: Text(buyoraText(context, 'Apply')),
             ),
           ],
         ),
@@ -536,13 +580,11 @@ class FavoritesScreen extends StatefulWidget {
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
   final _store = FavoriteStore.instance;
-  late final Future<List<ProductModel>> _products;
 
   @override
   void initState() {
     super.initState();
     _store.connect(SupabaseConfig.client.auth.currentUser?.id);
-    _products = ProductRepository().getProducts();
   }
 
   @override
@@ -553,71 +595,79 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => _CatalogScaffold(
-        title: 'Saved items',
-        child: AnimatedBuilder(
-          animation: _store,
-          builder: (context, _) {
-            if (SupabaseConfig.client.auth.currentUser == null) {
-              return const _EmptyMessage(
-                icon: Icons.favorite_border_rounded,
-                title: 'Sign in to see saved items',
-                subtitle: 'Your favorites are saved to your account.',
-              );
-            }
-            if (_store.isLoading) return const _LoadingCatalog();
-            if (_store.error != null) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.cloud_off_outlined, size: 42),
-                      const SizedBox(height: 12),
-                      const Text('Could not load your saved items.'),
-                      TextButton(
-                        onPressed: () => _store.connect(
-                          SupabaseConfig.client.auth.currentUser?.id,
-                          force: true,
-                        ),
-                        child: const Text('Try again'),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-            final ids = _store.productIds;
-            if (ids.isEmpty) {
-              return const _EmptyMessage(
-                icon: Icons.favorite_border_rounded,
-                title: 'Save what you love',
-                subtitle: 'Tap the heart on a product to find it here later.',
-              );
-            }
-            return FutureBuilder<List<ProductModel>>(
-              future: _products,
-              builder: (context, productsSnapshot) {
-                if (productsSnapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const _LoadingCatalog();
-                }
-                if (productsSnapshot.hasError) return const _CatalogError();
-                final products =
-                    (productsSnapshot.data ?? const <ProductModel>[])
-                        .where((product) => ids.contains(product.id))
-                        .toList();
-                if (products.isEmpty) return const _CatalogEmpty();
-                return ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [_ProductGrid(products: products)],
-                );
-              },
+  Widget build(BuildContext context) {
+    final catalog = context.watch<CatalogProvider>();
+    return _CatalogScaffold(
+      title: 'Saved items',
+      child: AnimatedBuilder(
+        animation: _store,
+        builder: (context, _) {
+          if (SupabaseConfig.client.auth.currentUser == null) {
+            return const _EmptyMessage(
+              icon: Icons.favorite_border_rounded,
+              title: 'Sign in to see saved items',
+              subtitle: 'Your favorites are saved to your account.',
             );
-          },
-        ),
-      );
+          }
+          if (_store.isLoading) return const _LoadingCatalog();
+          if (_store.error != null) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off_outlined, size: 42),
+                    const SizedBox(height: 12),
+                    Text(buyoraText(
+                        context, 'Could not load your saved items.')),
+                    TextButton(
+                      onPressed: () => _store.connect(
+                        SupabaseConfig.client.auth.currentUser?.id,
+                        force: true,
+                      ),
+                      child: Text(buyoraText(context, 'Try again')),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          final ids = _store.productIds;
+          if (ids.isEmpty) {
+            return const _EmptyMessage(
+              icon: Icons.favorite_border_rounded,
+              title: 'Save what you love',
+              subtitle: 'Tap the heart on a product to find it here later.',
+            );
+          }
+          return FutureBuilder<List<ProductModel>>(
+            future: catalog.products(),
+            builder: (context, productsSnapshot) {
+              if (productsSnapshot.connectionState == ConnectionState.waiting) {
+                return const _LoadingCatalog();
+              }
+              if (productsSnapshot.hasError) {
+                return _CatalogError(
+                  error: productsSnapshot.error!,
+                  onRetry: () =>
+                      context.read<CatalogProvider>().retryProducts(),
+                );
+              }
+              final products = (productsSnapshot.data ?? const <ProductModel>[])
+                  .where((product) => ids.contains(product.id))
+                  .toList();
+              if (products.isEmpty) return const _CatalogEmpty();
+              return ListView(
+                padding: const EdgeInsets.all(20),
+                children: [_ProductGrid(products: products)],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
 }
 
 class CustomerProfileScreen extends StatelessWidget {
@@ -648,18 +698,19 @@ class CustomerProfileScreen extends StatelessWidget {
                         width: 78,
                         height: 78,
                         decoration: BoxDecoration(
-                          color: AppTheme.mint,
+                          color: AppTheme.softAccent(context),
                           borderRadius: BorderRadius.circular(25),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.person_outline_rounded,
                           size: 38,
-                          color: AppTheme.charcoal,
+                          color: AppTheme.softAccentForeground(context),
                         ),
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        'Your shopping,\nall in one place.',
+                        buyoraText(
+                            context, 'Your shopping,\nall in one place.'),
                         textAlign: TextAlign.center,
                         style: Theme.of(context)
                             .textTheme
@@ -668,7 +719,8 @@ class CustomerProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 9),
                       Text(
-                        'Sign in to save favorites, track orders and make checkout quicker.',
+                        buyoraText(context,
+                            'Sign in to save favorites, track orders and make checkout quicker.'),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Theme.of(context)
@@ -701,7 +753,7 @@ class CustomerProfileScreen extends StatelessWidget {
                               ? Icons.light_mode_rounded
                               : Icons.dark_mode_rounded,
                         ),
-                        title: const Text('Light theme'),
+                        title: Text(buyoraText(context, 'Light theme')),
                         subtitle: Text(isLightTheme
                             ? 'The light appearance is on'
                             : 'Switch from dark to light'),
@@ -803,7 +855,7 @@ class CustomerProfileScreen extends StatelessWidget {
           ),
           Card(
             child: ListTile(
-              leading: _ProfileActionIcon(icon: Icons.translate_rounded),
+              leading: const _ProfileActionIcon(icon: Icons.translate_rounded),
               title: Text(buyoraText(context, 'Language')),
               subtitle: Text(buyoraText(context, 'Arabic / English')),
               trailing: Text(
@@ -1005,7 +1057,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _product = ProductRepository().getProduct(widget.productId);
+    _product = context.read<CatalogProvider>().product(widget.productId);
     _rememberRecentlyViewed();
   }
 
@@ -1013,7 +1065,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   void didUpdateWidget(covariant ProductDetailsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.productId != widget.productId) {
-      _product = ProductRepository().getProduct(widget.productId);
+      _product = context.read<CatalogProvider>().product(widget.productId);
       _rememberRecentlyViewed();
     }
   }
@@ -1045,7 +1097,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const _LoadingCatalog();
             }
-            if (snapshot.hasError) return const _CatalogError();
+            if (snapshot.hasError) {
+              return _CatalogError(
+                error: snapshot.error!,
+                onRetry: () => setState(() {
+                  context
+                      .read<CatalogProvider>()
+                      .retryProduct(widget.productId);
+                  _product =
+                      context.read<CatalogProvider>().product(widget.productId);
+                }),
+              );
+            }
             final product = snapshot.data;
             if (product == null) return const _CatalogEmpty();
             return ListView(
@@ -1084,7 +1147,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Text(
-                              product.category.replaceAll('-', ' '),
+                              buyoraCategoryName(context, product.category),
                               style: const TextStyle(
                                 color: AppTheme.charcoal,
                                 fontSize: 11,
@@ -1093,7 +1156,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             ),
                           ),
                         ),
-                        if (product.discountPercentage > 0)
+                        if (product.hasPromotionalOffer)
                           Positioned(
                             right: 14,
                             top: 14,
@@ -1126,7 +1189,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           letterSpacing: 1,
                         )),
                 const SizedBox(height: 8),
-                Text(product.title,
+                Text(buyoraProductName(context, product.title),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         )),
@@ -1135,13 +1198,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: AppTheme.mint,
+                    color: AppTheme.softAccent(context),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.inventory_2_outlined,
-                          size: 17, color: AppTheme.charcoal),
+                          size: 17,
+                          color: AppTheme.softAccentForeground(context)),
                       const SizedBox(width: 6),
                       Text('${product.stock} available',
                           style: Theme.of(context)
@@ -1155,7 +1219,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surface
+                        .withValues(alpha: 0.68),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: Theme.of(context).colorScheme.outlineVariant,
@@ -1252,7 +1319,7 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
     if (SupabaseConfig.client.auth.currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Sign in to rate this product.'),
+          content: Text(buyoraText(context, 'Sign in to rate this product.')),
           action: SnackBarAction(
             label: 'Sign in',
             onPressed: () => context.push('/login'),
@@ -1284,7 +1351,7 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
         _reviews = _products.getProductReviews(widget.product.id);
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Thanks for your review.')),
+        SnackBar(content: Text(buyoraText(context, 'Thanks for your review.'))),
       );
     } catch (error) {
       if (mounted) {
@@ -1311,7 +1378,7 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Ratings & reviews',
+              Text(buyoraText(context, 'Ratings & reviews'),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       )),
@@ -1365,7 +1432,7 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
                                     CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(Icons.rate_review_outlined),
-                        label: const Text('Rate this product'),
+                        label: Text(buyoraText(context, 'Rate this product')),
                       ),
                     ],
                   ),
@@ -1376,12 +1443,14 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
                 const LinearProgressIndicator()
               else if (snapshot.hasError)
                 Text(
-                  'Customer reviews could not be loaded right now.',
+                  buyoraText(context,
+                      'Customer reviews could not be loaded right now.'),
                   style: Theme.of(context).textTheme.bodySmall,
                 )
               else if (reviews.isEmpty)
                 Text(
-                  'No customer comments yet. Be the first to share your experience.',
+                  buyoraText(context,
+                      'No customer comments yet. Be the first to share your experience.'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 )
               else
@@ -1397,7 +1466,7 @@ class _ProductReviewsSectionState extends State<_ProductReviewsSection> {
                               const Icon(Icons.verified_user_outlined,
                                   size: 17),
                               const SizedBox(width: 7),
-                              Text('Buyora customer',
+                              Text(buyoraText(context, 'Buyora customer'),
                                   style:
                                       Theme.of(context).textTheme.labelMedium),
                               const Spacer(),
@@ -1511,7 +1580,7 @@ class _ProductReviewDialogState extends State<_ProductReviewDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Tap a star to rate this product'),
+                Text(buyoraText(context, 'Tap a star to rate this product')),
                 const SizedBox(height: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1540,8 +1609,8 @@ class _ProductReviewDialogState extends State<_ProductReviewDialog> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _comment,
-                  decoration: const InputDecoration(
-                    labelText: 'Add comment',
+                  decoration: InputDecoration(
+                    labelText: buyoraText(context, 'Add comment'),
                     alignLabelWithHint: true,
                   ),
                   autofocus: true,
@@ -1559,7 +1628,7 @@ class _ProductReviewDialogState extends State<_ProductReviewDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(buyoraText(context, 'Cancel')),
           ),
           FilledButton(
             onPressed: () {
@@ -1573,7 +1642,7 @@ class _ProductReviewDialogState extends State<_ProductReviewDialog> {
                 ),
               );
             },
-            child: const Text('Submit review'),
+            child: Text(buyoraText(context, 'Submit review')),
           ),
         ],
       );
@@ -1609,7 +1678,7 @@ class _AddToCartButtonState extends State<_AddToCartButton> {
         _added = true;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Added to your cart')),
+        SnackBar(content: Text(buyoraText(context, 'Added to your cart'))),
       );
       await Future<void>.delayed(const Duration(milliseconds: 1100));
       if (mounted) setState(() => _added = false);
@@ -1696,7 +1765,13 @@ class _CatalogScaffold extends StatelessWidget {
           ),
           actions: [...actions, const LanguageToggleButton()],
         ),
-        body: child,
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1180),
+            child: child,
+          ),
+        ),
       );
 }
 
@@ -1726,12 +1801,12 @@ class _WelcomeBanner extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            Positioned(
+            const Positioned(
               right: -24,
               top: -62,
               child: _BannerOrb(size: 190, opacity: 0.09),
             ),
-            Positioned(
+            const Positioned(
               right: 76,
               bottom: -88,
               child: _BannerOrb(size: 164, opacity: 0.08),
@@ -1757,8 +1832,8 @@ class _WelcomeBanner extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.13),
                       borderRadius: BorderRadius.circular(30),
                     ),
-                    child: const Text(
-                      'CURATED FOR YOUR DAY',
+                    child: Text(
+                      buyoraText(context, 'CURATED FOR YOUR DAY'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 10,
@@ -1795,7 +1870,7 @@ class _WelcomeBanner extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                    label: const Text('Explore collection'),
+                    label: Text(buyoraText(context, 'Explore collection')),
                   ),
                 ],
               ),
@@ -1876,18 +1951,18 @@ class _FlashSaleBannerState extends State<_FlashSaleBanner> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'FLASH SALE',
+                  Text(
+                    buyoraText(context, 'FLASH SALE'),
                     style: TextStyle(
-                      color: AppTheme.charcoal,
+                      color: AppTheme.softAccentForeground(context),
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.6,
                     ),
                   ),
                   const SizedBox(height: 3),
-                  const Text(
-                    'Fresh finds. Better prices.',
+                  Text(
+                    buyoraText(context, 'Fresh finds. Better prices.'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1902,7 +1977,7 @@ class _FlashSaleBannerState extends State<_FlashSaleBanner> {
                       const Icon(Icons.schedule_rounded,
                           size: 13, color: AppTheme.charcoal),
                       const SizedBox(width: 4),
-                      const Text('Ends in',
+                      Text(buyoraText(context, 'Ends in'),
                           style: TextStyle(
                               color: AppTheme.charcoal, fontSize: 10)),
                       const SizedBox(width: 5),
@@ -1935,7 +2010,7 @@ class _FlashSaleBannerState extends State<_FlashSaleBanner> {
               ),
             ),
             IconButton.filledTonal(
-              tooltip: 'Shop the sale',
+              tooltip: buyoraText(context, 'Shop the sale'),
               onPressed: () => context.go('/customer/search'),
               style: IconButton.styleFrom(
                 backgroundColor: AppTheme.charcoal,
@@ -1946,6 +2021,257 @@ class _FlashSaleBannerState extends State<_FlashSaleBanner> {
           ],
         ),
       );
+}
+
+class _OffersCarousel extends StatefulWidget {
+  const _OffersCarousel({required this.products});
+
+  final List<ProductModel> products;
+
+  @override
+  State<_OffersCarousel> createState() => _OffersCarouselState();
+}
+
+class _OffersCarouselState extends State<_OffersCarousel> {
+  final _controller = PageController(viewportFraction: 0.9);
+  late final Timer _autoAdvance;
+  int _activeIndex = 0;
+
+  List<ProductModel> get _offers {
+    final sorted = widget.products.where((p) => p.hasPromotionalOffer).toList()
+      ..sort((a, b) => b.discountPercentage.compareTo(a.discountPercentage));
+    return sorted.take(8).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _autoAdvance = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_controller.hasClients || _offers.length < 2) return;
+      if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
+      final next = (_activeIndex + 1) % _offers.length;
+      _controller.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 680),
+        curve: AppMotion.easing,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoAdvance.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final offers = _offers;
+    if (offers.isEmpty) return const SizedBox.shrink();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      children: [
+        Center(
+          child: SizedBox(
+            width: 560,
+            height: 174,
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: offers.length,
+              onPageChanged: (index) => setState(() => _activeIndex = index),
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: _OfferCard(product: offers[index], isDark: isDark),
+              ),
+            ),
+          ),
+        ),
+        if (offers.length > 1) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              offers.length,
+              (index) => AnimatedContainer(
+                duration: AppMotion.quick,
+                curve: AppMotion.easing,
+                width: index == _activeIndex ? 22 : 6,
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: index == _activeIndex
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context)
+                          .colorScheme
+                          .onSurfaceVariant
+                          .withValues(alpha: 0.28),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({required this.product, required this.isDark});
+
+  final ProductModel product;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => context.push('/customer/product/${product.id}'),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? const [Color(0xFF292D31), Color(0xFF342A24)]
+                  : const [Color(0xFFFFFEFC), Color(0xFFF1E3D6)],
+            ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: isDark
+                  ? colors.primary.withValues(alpha: 0.2)
+                  : const Color(0xFFE6D2C0),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (isDark ? Colors.black : const Color(0xFF9D643A))
+                    .withValues(alpha: isDark ? 0.16 : 0.08),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PositionedDirectional(
+                  end: -8,
+                  top: -18,
+                  bottom: -20,
+                  width: 205,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: (isDark ? Colors.white : AppTheme.primary)
+                          .withValues(alpha: isDark ? 0.045 : 0.07),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(17),
+                      child: CachedNetworkImage(
+                        imageUrl: product.thumbnail,
+                        fit: BoxFit.contain,
+                        placeholder: (context, url) => const SizedBox.shrink(),
+                        errorWidget: (context, url, error) => Icon(
+                          Icons.shopping_bag_outlined,
+                          color: colors.onSurfaceVariant,
+                          size: 54,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding:
+                      const EdgeInsetsDirectional.fromSTEB(17, 15, 160, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color:
+                              isDark ? AppTheme.primary : AppTheme.primaryDeep,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '-${product.discountPercentage.round()}%  ${buyoraText(context, 'OFF')}',
+                          style: TextStyle(
+                            color: isDark ? AppTheme.charcoal : Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            buyoraText(context, 'Today’s offer'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            buyoraProductName(context, product.title),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 7),
+                          Row(
+                            children: [
+                              Text(
+                                '\$${product.discountedPrice.toStringAsFixed(2)}',
+                                style: TextStyle(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              if (product.discountPercentage > 0) ...[
+                                const SizedBox(width: 7),
+                                Text(
+                                  '\$${product.price.toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
+                                    fontSize: 10,
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ],
+                              const Spacer(),
+                              Icon(Icons.arrow_forward_rounded,
+                                  size: 17, color: colors.primary),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _BannerOrb extends StatelessWidget {
@@ -1996,43 +2322,57 @@ class _CategoryStrip extends StatelessWidget {
   const _CategoryStrip();
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<String>>(
-        future: ProductRepository().getCategories(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const SizedBox(
-              height: 40,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+  Widget build(BuildContext context) {
+    final catalog = context.watch<CatalogProvider>();
+    return FutureBuilder<List<String>>(
+      future: catalog.categories,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(
+            height: 40,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
               ),
-            );
-          }
-          if (snapshot.hasError || (snapshot.data?.isEmpty ?? true)) {
-            return const SizedBox.shrink();
-          }
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final category in snapshot.data!)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ActionChip(
-                      label: Text(category.replaceAll('-', ' ')),
-                      onPressed: () => context.push(
-                        '/customer/categories/${Uri.encodeComponent(category)}',
-                      ),
-                    ),
-                  ),
-              ],
             ),
           );
-        },
-      );
+        }
+        if (snapshot.hasError) {
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () =>
+                  context.read<CatalogProvider>().retryCategories(),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(buyoraText(context, 'Could not load categories.')),
+            ),
+          );
+        }
+        if (snapshot.data?.isEmpty ?? true) {
+          return const SizedBox.shrink();
+        }
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final category in snapshot.data!)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ActionChip(
+                    label: Text(buyoraCategoryName(context, category)),
+                    onPressed: () => context.push(
+                      '/customer/categories/${Uri.encodeComponent(category)}',
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _ProductGrid extends StatelessWidget {
@@ -2043,7 +2383,11 @@ class _ProductGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
-          final columns = constraints.maxWidth > 760 ? 4 : 2;
+          final columns =
+              ((constraints.maxWidth + 12) / 210).floor().clamp(2, 5).toInt();
+          final itemWidth =
+              (constraints.maxWidth - (columns - 1) * 12) / columns;
+          final aspectRatio = (itemWidth / 300).clamp(0.68, 0.82).toDouble();
           return GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -2052,7 +2396,7 @@ class _ProductGrid extends StatelessWidget {
               crossAxisCount: columns,
               crossAxisSpacing: 12,
               mainAxisSpacing: 14,
-              childAspectRatio: 0.72,
+              childAspectRatio: aspectRatio,
             ),
             itemBuilder: (context, index) => EntranceAnimation(
               delay: Duration(milliseconds: (index < 6 ? index : 6) * 48),
@@ -2094,7 +2438,7 @@ class _ProductCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (product.discountPercentage > 0)
+                    if (product.hasPromotionalOffer)
                       Positioned(
                         left: 10,
                         top: 10,
@@ -2130,7 +2474,7 @@ class _ProductCard extends StatelessWidget {
                   children: [
                     Text(
                         product.brand.isEmpty
-                            ? product.category
+                            ? buyoraCategoryName(context, product.category)
                             : product.brand,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2142,7 +2486,7 @@ class _ProductCard extends StatelessWidget {
                               letterSpacing: 0.45,
                             )),
                     const SizedBox(height: 4),
-                    Text(product.title,
+                    Text(buyoraProductName(context, product.title),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -2268,7 +2612,7 @@ class _FavoriteButtonState extends State<_FavoriteButton> {
     if (userId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Sign in to save this product.'),
+          content: Text(buyoraText(context, 'Sign in to save this product.')),
           action: SnackBarAction(
             label: 'Sign in',
             onPressed: () => context.go('/login'),
@@ -2283,8 +2627,9 @@ class _FavoriteButtonState extends State<_FavoriteButton> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Could not update favorites. Try again.')),
+          SnackBar(
+              content: Text(buyoraText(
+                  context, 'Could not update favorites. Try again.'))),
         );
       }
     }
@@ -2349,13 +2694,44 @@ class _LoadingCatalog extends StatelessWidget {
 }
 
 class _CatalogError extends StatelessWidget {
-  const _CatalogError();
+  const _CatalogError({required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => const _EmptyMessage(
-        icon: Icons.cloud_off_outlined,
-        title: 'Catalog unavailable',
-        subtitle: 'Connect and configure Supabase to load Buyora products.',
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.cloud_off_outlined,
+                  size: 42,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+              const SizedBox(height: 14),
+              Text(buyoraText(context, 'Catalog unavailable'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 6),
+              Text(
+                buyoraText(
+                  context,
+                  error is SupabaseApiException
+                      ? (error as SupabaseApiException).message
+                      : 'Could not load store data. Please try again.',
+                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(buyoraText(context, 'Try again')),
+              ),
+            ],
+          ),
+        ),
       );
 }
 

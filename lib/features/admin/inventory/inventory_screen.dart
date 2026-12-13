@@ -8,6 +8,7 @@ import '../../../models/product_model.dart';
 import '../../../shared/widgets/entrance_animation.dart';
 import '../../../shared/widgets/language_toggle_button.dart';
 import '../../../shared/utils/buyora_text.dart';
+import '../../../shared/utils/buyora_catalog_text.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -49,15 +50,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     child: TextField(
                       controller: _search,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        hintText: 'Find a product',
+                      decoration: InputDecoration(
+                        hintText: buyoraText(context, 'Find a product'),
                         prefixIcon: Icon(Icons.search_rounded),
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   FilterChip(
-                    label: const Text('Low stock'),
+                    label: Text(buyoraText(context, 'Low stock')),
                     selected: _lowOnly,
                     onSelected: (value) => setState(() => _lowOnly = value),
                   ),
@@ -127,19 +128,22 @@ class _InventoryScreenState extends State<InventoryScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('Adjust ${product.title}'),
+          title: Text(
+              '${buyoraText(context, 'Adjust stock')}: ${buyoraProductName(context, product.title)}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('Current stock: ${product.stock}'),
               const SizedBox(height: 12),
               SegmentedButton<bool>(
-                segments: const [
+                segments: [
                   ButtonSegment(
-                      value: true, label: Text('Add'), icon: Icon(Icons.add)),
+                      value: true,
+                      label: Text(buyoraText(context, 'Add')),
+                      icon: Icon(Icons.add)),
                   ButtonSegment(
                       value: false,
-                      label: Text('Remove'),
+                      label: Text(buyoraText(context, 'Remove')),
                       icon: Icon(Icons.remove)),
                 ],
                 selected: {increase},
@@ -152,13 +156,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
               TextField(
                 controller: quantityController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Quantity'),
+                decoration:
+                    InputDecoration(labelText: buyoraText(context, 'Quantity')),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: reasonController,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Reason'),
+                decoration:
+                    InputDecoration(labelText: buyoraText(context, 'Reason')),
               ),
               if (error != null) ...[
                 const SizedBox(height: 8),
@@ -171,7 +177,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           actions: [
             TextButton(
               onPressed: isSaving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(buyoraText(context, 'Cancel')),
             ),
             FilledButton(
               onPressed: isSaving
@@ -221,7 +227,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
     reasonController.dispose();
     if (delta != null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Stock updated for ${product.title}.')),
+        SnackBar(
+            content: Text(
+                '${buyoraText(context, 'Stock updated for')} ${buyoraProductName(context, product.title)}.')),
       );
     }
   }
@@ -237,7 +245,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
         heightFactor: 0.75,
         child: Column(
           children: [
-            ListTile(title: Text('Stock history · ${product.title}')),
+            ListTile(
+                title: Text(
+                    '${buyoraText(context, 'Stock history')} · ${buyoraProductName(context, product.title)}')),
             Expanded(
               child: StreamBuilder<DataSnapshot>(
                 stream: logs,
@@ -246,8 +256,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (snapshot.hasError) {
-                    return const Center(
-                        child: Text('Could not load stock history.'));
+                    return Center(
+                        child: Text(buyoraText(
+                            context, 'Could not load stock history.')));
                   }
                   final entries = snapshot.data?.docs
                           .where((entry) =>
@@ -255,8 +266,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           .toList() ??
                       const [];
                   if (entries.isEmpty) {
-                    return const Center(
-                        child: Text('No inventory updates recorded.'));
+                    return Center(
+                        child: Text(buyoraText(
+                            context, 'No inventory updates recorded.')));
                   }
                   return ListView.builder(
                     itemCount: entries.length,
@@ -308,15 +320,19 @@ class _InventoryProduct extends StatelessWidget {
               low ? Icons.warning_amber_rounded : Icons.inventory_2_outlined,
               color: low ? const Color(0xFFD94F45) : AppTheme.primary),
         ),
-        title:
-            Text(product.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(buyoraProductName(context, product.title),
+            maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
             '${product.stock} in stock${product.stock == 0 ? ' · Out of stock' : ''}'),
         trailing: PopupMenuButton<String>(
           onSelected: (value) => value == 'adjust' ? onAdjust() : onHistory(),
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'adjust', child: Text('Adjust stock')),
-            PopupMenuItem(value: 'history', child: Text('View history')),
+          itemBuilder: (context) => [
+            PopupMenuItem(
+                value: 'adjust',
+                child: Text(buyoraText(context, 'Adjust stock'))),
+            PopupMenuItem(
+                value: 'history',
+                child: Text(buyoraText(context, 'View history'))),
           ],
         ),
       ),

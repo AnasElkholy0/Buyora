@@ -54,7 +54,8 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
                 controller: _search,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'Search order number or customer',
+                  hintText:
+                      buyoraText(context, 'Search order number or customer'),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _search.text.isEmpty
                       ? null
@@ -220,7 +221,7 @@ class _OrderCard extends StatelessWidget {
                   )
                 else
                   PopupMenuButton<String>(
-                    tooltip: 'Update order status',
+                    tooltip: buyoraText(context, 'Update order status'),
                     onSelected: (next) => onChangeStatus(next, false),
                     itemBuilder: (context) => [
                       for (final next in _nextStatuses(status, statuses))
@@ -266,7 +267,7 @@ class _OrderCard extends StatelessWidget {
                   onPressed:
                       isBusy ? null : () => onChangeStatus('delivered', true),
                   icon: const Icon(Icons.payments_outlined),
-                  label: const Text('Record payment'),
+                  label: Text(buyoraText(context, 'Record payment')),
                 ),
               ),
             ],

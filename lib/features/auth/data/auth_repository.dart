@@ -45,8 +45,9 @@ class AuthRepository {
       data: {'name': name.trim()},
     );
     final user = response.user;
-    if (user == null)
+    if (user == null) {
       throw StateError('Account creation did not return a user.');
+    }
     if (response.session == null) {
       throw StateError(
         'Check your email to confirm your account, then sign in. If you want direct sign-up for local testing, disable email confirmations in Supabase Auth settings.',
@@ -81,8 +82,9 @@ class AuthRepository {
       'admin' => UserRole.admin,
       _ => null,
     };
-    if (role == null)
+    if (role == null) {
       throw StateError('Your account has no valid Buyora role.');
+    }
     return BuyoraUser(
       uid: user.id,
       name: (data['name'] as String?) ?? user.userMetadata?['name'] ?? '',

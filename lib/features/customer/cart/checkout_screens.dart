@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/product_model.dart';
 import '../../../shared/widgets/entrance_animation.dart';
 import '../../../shared/utils/buyora_text.dart';
+import '../../../shared/utils/buyora_catalog_text.dart';
 import '../checkout/checkout_repository.dart';
 import '../profile/profile_repository.dart';
 import '../products/product_repository.dart';
@@ -81,9 +82,10 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                           if (product == null) {
                             return Card(
                               child: ListTile(
-                                title: const Text('Product unavailable'),
+                                title: Text(
+                                    buyoraText(context, 'Product unavailable')),
                                 trailing: IconButton(
-                                  tooltip: 'Remove item',
+                                  tooltip: buyoraText(context, 'Remove item'),
                                   onPressed: () =>
                                       _repository.removeByProductId(line.id),
                                   icon: const Icon(Icons.delete_outline),
@@ -113,7 +115,10 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(20, 17, 20, 18),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surface
+                              .withValues(alpha: 0.9),
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(28),
                           ),
@@ -190,18 +195,24 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                                     vertical: 9,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.mint,
+                                    color: AppTheme.softAccent(context),
                                     borderRadius: BorderRadius.circular(14),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     children: [
                                       Icon(Icons.local_shipping_outlined,
-                                          size: 17, color: AppTheme.charcoal),
+                                          size: 17,
+                                          color: AppTheme.softAccentForeground(
+                                              context)),
                                       SizedBox(width: 6),
-                                      Text('Delivery at checkout',
+                                      Text(
+                                          buyoraText(
+                                              context, 'Delivery at checkout'),
                                           style: TextStyle(
                                             fontSize: 11,
-                                            color: AppTheme.charcoal,
+                                            color:
+                                                AppTheme.softAccentForeground(
+                                                    context),
                                             fontWeight: FontWeight.w600,
                                           )),
                                     ],
@@ -334,8 +345,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       TextFormField(
                         controller: _name,
                         textCapitalization: TextCapitalization.words,
-                        decoration:
-                            const InputDecoration(labelText: 'Customer name'),
+                        decoration: InputDecoration(
+                            labelText: buyoraText(context, 'Customer name')),
                         validator: (value) =>
                             value == null || value.trim().length < 2
                                 ? 'Enter your name.'
@@ -345,8 +356,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       TextFormField(
                         controller: _phone,
                         keyboardType: TextInputType.phone,
-                        decoration:
-                            const InputDecoration(labelText: 'Phone number'),
+                        decoration: InputDecoration(
+                            labelText: buyoraText(context, 'Phone number')),
                         validator: (value) =>
                             (value?.replaceAll(RegExp(r'\D'), '').length ?? 0) <
                                     7
@@ -357,8 +368,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       TextFormField(
                         controller: _address,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
-                            labelText: 'Delivery address'),
+                        decoration: InputDecoration(
+                            labelText: buyoraText(context, 'Delivery address')),
                         validator: (value) =>
                             value == null || value.trim().length < 5
                                 ? 'Enter a complete delivery address.'
@@ -368,7 +379,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       TextFormField(
                         controller: _city,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: 'City'),
+                        decoration: InputDecoration(
+                            labelText: buyoraText(context, 'City')),
                         validator: (value) =>
                             value == null || value.trim().length < 2
                                 ? 'Enter your city.'
@@ -378,8 +390,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       CheckboxListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         value: _saveAddress,
-                        title:
-                            const Text('Save this address to my address book'),
+                        title: Text(buyoraText(
+                            context, 'Save this address to my address book')),
                         controlAffinity: ListTileControlAffinity.leading,
                         onChanged: (value) =>
                             setState(() => _saveAddress = value ?? false),
@@ -393,8 +405,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       TextFormField(
                         controller: _coupon,
                         textCapitalization: TextCapitalization.characters,
-                        decoration: const InputDecoration(
-                          labelText: 'Coupon code',
+                        decoration: InputDecoration(
+                          labelText: buyoraText(context, 'Coupon code'),
                           prefixIcon: Icon(Icons.local_offer_outlined),
                           helperText:
                               'The server validates and applies your coupon.',
@@ -421,16 +433,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 value: 'cash_on_delivery',
                                 title: Text(
                                     buyoraText(context, 'Cash on delivery')),
-                                secondary: Icon(Icons.payments_outlined),
+                                secondary: const Icon(Icons.payments_outlined),
                               ),
-                              Divider(height: 1),
+                              const Divider(height: 1),
                               RadioListTile<String>(
                                 value: 'demo_online',
                                 title: Text(buyoraText(
                                     context, 'Simulated online payment')),
-                                subtitle: Text(
-                                    'Demo only · no real payment is charged'),
-                                secondary: Icon(Icons.credit_card_outlined),
+                                subtitle: Text(buyoraText(context,
+                                    'Demo only · no real payment is charged')),
+                                secondary:
+                                    const Icon(Icons.credit_card_outlined),
                               ),
                             ],
                           ),
@@ -554,7 +567,8 @@ class _CheckoutSummaryState extends State<_CheckoutSummary> {
             return const Center(child: CircularProgressIndicator());
           }
           if (productSnapshot.hasError || productSnapshot.data == null) {
-            return const Text('Could not load the selected product.');
+            return Text(
+                buyoraText(context, 'Could not load the selected product.'));
           }
           final subtotal =
               productSnapshot.data!.discountedPrice * widget.directQuantity;
@@ -572,7 +586,7 @@ class _CheckoutSummaryState extends State<_CheckoutSummary> {
           return const Center(child: CircularProgressIndicator());
         }
         if (cartSnapshot.hasError) {
-          return const Text('Could not load the order summary.');
+          return Text(buyoraText(context, 'Could not load the order summary.'));
         }
         final lines = cartSnapshot.data?.docs ?? const [];
         return FutureBuilder<List<ProductModel>>(
@@ -582,7 +596,8 @@ class _CheckoutSummaryState extends State<_CheckoutSummary> {
               return const Center(child: CircularProgressIndicator());
             }
             if (productsSnapshot.hasError) {
-              return const Text('Could not load the order summary.');
+              return Text(
+                  buyoraText(context, 'Could not load the order summary.'));
             }
             final products = {
               for (final product in productsSnapshot.data ?? <ProductModel>[])
@@ -612,7 +627,8 @@ class _CheckoutSummaryState extends State<_CheckoutSummary> {
             return const Center(child: CircularProgressIndicator());
           }
           if (feeSnapshot.hasError) {
-            return const Text('Could not load checkout pricing.');
+            return Text(
+                buyoraText(context, 'Could not load checkout pricing.'));
           }
           final fee = feeSnapshot.data ?? 0;
           return Card(
@@ -691,14 +707,15 @@ class OrderSuccessScreen extends StatelessWidget {
                         color: AppTheme.primary, size: 50),
                   ),
                   const SizedBox(height: 22),
-                  Text('Order placed',
+                  Text(buyoraText(context, 'Order placed'),
                       style:
                           Theme.of(context).textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               )),
                   const SizedBox(height: 8),
-                  const Text(
-                      'Your order is confirmed and ready to be processed.',
+                  Text(
+                      buyoraText(context,
+                          'Your order is confirmed and ready to be processed.'),
                       textAlign: TextAlign.center),
                   const SizedBox(height: 24),
                   Card(
@@ -775,7 +792,7 @@ class _CartLineTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(product.title,
+                    Text(buyoraProductName(context, product.title),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -804,7 +821,7 @@ class _CartLineTile extends StatelessWidget {
                         ),
                         const Spacer(),
                         IconButton(
-                          tooltip: 'Remove item',
+                          tooltip: buyoraText(context, 'Remove item'),
                           visualDensity: VisualDensity.compact,
                           onPressed: onRemove,
                           icon: const Icon(Icons.delete_outline_rounded),

@@ -5,11 +5,10 @@ abstract final class SupabaseConfig {
     'SUPABASE_URL',
     defaultValue: 'https://nkedwuauktpnmevyjfwk.supabase.co',
   );
-  static const publishableKey =
-      String.fromEnvironment(
-        'SUPABASE_PUBLISHABLE_KEY',
-        defaultValue: 'sb_publishable_lzgJkDdlhMJ_sSbMOSljAw_EvBFlxJJ',
-      );
+  static const publishableKey = String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+    defaultValue: 'sb_publishable_lzgJkDdlhMJ_sSbMOSljAw_EvBFlxJJ',
+  );
 
   static bool get isConfigured => url.isNotEmpty && publishableKey.isNotEmpty;
 

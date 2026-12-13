@@ -29,6 +29,18 @@ const Map<String, String> _arabic = {
   'Catalog unavailable': 'الكتالوج غير متاح',
   'Connect and configure Supabase to load Buyora products.':
       'اربط Supabase واضبطه لعرض منتجات بويورا.',
+  'No internet connection. Check your network and try again.':
+      'لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.',
+  'The server is taking too long to respond. Please try again.':
+      'استجابة الخادم بطيئة. حاول مرة أخرى.',
+  'Supabase denied the request. Check the project key and access policies.':
+      'رفض Supabase الطلب. تحقق من مفتاح المشروع وسياسات الوصول.',
+  'The Supabase service is temporarily unavailable. Please try again.':
+      'خدمة Supabase غير متاحة مؤقتًا. حاول مرة أخرى.',
+  'Could not load store data. Please try again.':
+      'تعذّر تحميل بيانات المتجر. حاول مرة أخرى.',
+  'Could not load categories.': 'تعذّر تحميل الأقسام.',
+  'Try again': 'حاول مرة أخرى',
   'Nothing here yet': 'لا يوجد شيء هنا بعد',
   'Products and categories will appear here once they are added.':
       'ستظهر المنتجات والأقسام هنا بعد إضافتها.',
@@ -110,7 +122,6 @@ const Map<String, String> _arabic = {
       'سجّل الدخول لحفظ المفضلة ومتابعة الطلبات وإتمام الشراء بسرعة.',
   'Categories unavailable': 'الأقسام غير متاحة',
   'Could not load your saved items.': 'تعذّر تحميل العناصر المحفوظة.',
-  'Try again': 'حاول مرة أخرى',
   'Product': 'المنتج',
   'Products': 'المنتجات',
   'Customers': 'العملاء',
@@ -182,4 +193,169 @@ const Map<String, String> _arabic = {
   'Hide password': 'إخفاء كلمة المرور',
   'Already have an account? ': 'لديك حساب بالفعل؟ ',
   'Continue with Google': 'المتابعة باستخدام Google',
+  'Edit': 'تعديل',
+  'Active': 'نشط',
+  'Reassign or remove products before deleting this category.':
+      'انقل المنتجات إلى قسم آخر أو احذفها قبل حذف هذا القسم.',
+  'Delete category?': 'حذف القسم؟',
+  'Completed spend': 'إجمالي الإنفاق',
+  'Could not load order history.': 'تعذّر تحميل سجل الطلبات.',
+  'No orders yet.': 'لا توجد طلبات حتى الآن.',
+  'STORE PULSE': 'نبض المتجر',
+  'Orders will appear here when customers place them.':
+      'ستظهر الطلبات هنا عندما يطلب العملاء منتجات.',
+  'YOUR STORE, IN FOCUS': 'متجرك في لمحة',
+  'A better view of\nyour business.': 'رؤية أوضح\nلأعمالك.',
+  'Live insights from your Buyora store': 'إحصاءات مباشرة من متجر بويورا',
+  'Low stock': 'مخزون منخفض',
+  'Add': 'إضافة',
+  'Remove': 'إزالة',
+  'Could not load stock history.': 'تعذّر تحميل سجل المخزون.',
+  'No inventory updates recorded.': 'لا توجد تحديثات مسجلة للمخزون.',
+  'Adjust stock': 'تعديل المخزون',
+  'View history': 'عرض السجل',
+  'Record payment': 'تسجيل الدفعة',
+  'STORE ADMIN': 'مسؤول المتجر',
+  'Appearance': 'المظهر',
+  'System': 'حسب إعداد الجهاز',
+  'Light': 'فاتح',
+  'Dark': 'داكن',
+  'Sign out': 'تسجيل الخروج',
+  'Create a category before saving products.': 'أنشئ قسمًا قبل حفظ المنتجات.',
+  'Featured product': 'منتج مميز',
+  'Available in the store': 'متاح في المتجر',
+  'Product images': 'صور المنتج',
+  'Choose': 'اختيار',
+  'Delete product?': 'حذف المنتج؟',
+  'Demo only · no real payment is charged':
+      'للتجربة فقط · لن يتم تحصيل أي مبلغ فعلي',
+  'Your order is confirmed and ready to be processed.':
+      'تم تأكيد طلبك وهو جاهز للتجهيز.',
+  'Your cart': 'سلة التسوق',
+  'Your orders': 'طلباتي',
+  'Products, brands, categories': 'منتجات وعلامات تجارية وأقسام',
+  'Sort products': 'ترتيب المنتجات',
+  'Filter by price and rating': 'تصفية حسب السعر والتقييم',
+  'Customer reviews could not be loaded right now.':
+      'تعذّر تحميل تقييمات العملاء الآن.',
+  'No customer comments yet. Be the first to share your experience.':
+      'لا توجد تعليقات بعد. شارك تجربتك أولًا.',
+  'Buyora customer': 'عميل بويورا',
+  'CURATED FOR YOUR DAY': 'اختيارات تناسب يومك',
+  'FLASH SALE': 'تخفيضات خاطفة',
+  'Fresh finds. Better prices.': 'اكتشافات جديدة. أسعار أفضل.',
+  'Ends in': 'ينتهي خلال',
+  'Sign in to save this product.': 'سجّل الدخول لحفظ هذا المنتج.',
+  'Could not update favorites. Try again.':
+      'تعذّر تحديث المفضلة. حاول مرة أخرى.',
+  'Mark all read': 'تحديد الكل كمقروء',
+  'Voucher code copied': 'تم نسخ رمز القسيمة',
+  'Clear history': 'مسح السجل',
+  'Could not save payment preference': 'تعذّر حفظ تفضيل الدفع',
+  'Pay when your order arrives': 'ادفع عند وصول طلبك',
+  'Online payment': 'الدفع الإلكتروني',
+  'Could not update address': 'تعذّر تحديث العنوان',
+  'Make default': 'تعيين كافتراضي',
+  'Delete address': 'حذف العنوان',
+  'Add address': 'إضافة عنوان',
+  'Add delivery address': 'إضافة عنوان التوصيل',
+  'Make default address': 'تعيين كعنوان افتراضي',
+  'Order updates': 'تحديثات الطلبات',
+  'Show order confirmations and status changes in Inbox':
+      'عرض تأكيدات الطلبات وتغييرات حالتها في الوارد',
+  'Account details': 'بيانات الحساب',
+  'Save name': 'حفظ الاسم',
+  'Change password': 'تغيير كلمة المرور',
+  'Send a password reset link to your email':
+      'إرسال رابط إعادة تعيين كلمة المرور إلى بريدك',
+  'Thanks for your review': 'شكرًا على تقييمك',
+  'Review any product': 'قيّم أي منتج',
+  'You can rate and comment without waiting for delivery.':
+      'يمكنك التقييم والتعليق دون انتظار التوصيل.',
+  'Ready to review': 'جاهز للتقييم',
+  'Review': 'تقييم',
+  'Your reviews': 'تقييماتك',
+  'Add a short comment.': 'أضف تعليقًا قصيرًا.',
+  'This in-app summary should be reviewed and completed with Buyora support contact details before public release.':
+      'يجب مراجعة هذا الملخص وإضافة بيانات التواصل مع دعم بويورا قبل نشر التطبيق.',
+  'Category name': 'اسم القسم',
+  'Search name or email': 'ابحث بالاسم أو البريد الإلكتروني',
+  'Find a product': 'ابحث عن منتج',
+  'Quantity': 'الكمية',
+  'Reason': 'السبب',
+  'Search order number or customer': 'ابحث برقم الطلب أو اسم العميل',
+  'Update order status': 'تحديث حالة الطلب',
+  'Product name': 'اسم المنتج',
+  'Brand': 'العلامة التجارية',
+  'Price (USD)': 'السعر (دولار)',
+  'Discount %': 'الخصم ٪',
+  'Stock quantity': 'كمية المخزون',
+  'Search product name or brand': 'ابحث باسم المنتج أو العلامة التجارية',
+  'Full name': 'الاسم الكامل',
+  'Email address': 'البريد الإلكتروني',
+  'Remove item': 'إزالة المنتج',
+  'Copy voucher code': 'نسخ رمز القسيمة',
+  'Display name': 'اسم العرض',
+  'Review title (optional)': 'عنوان التقييم (اختياري)',
+  'Add comment': 'أضف تعليقًا',
+  'My orders': 'طلباتي',
+  'Profile & theme': 'الملف الشخصي والمظهر',
+  'Manage categories': 'إدارة الأقسام',
+  'Saving…': 'جارٍ الحفظ…',
+  'Save adjustment': 'حفظ التعديل',
+  'Stock updated for': 'تم تحديث مخزون',
+  'Adjust': 'تعديل',
+  'All': 'الكل',
+  'Mark': 'تحديد',
+  'Customer': 'العميل',
+  'items': 'منتجات',
+  'star': 'نجمة',
+  'stars': 'نجوم',
+  'Switch to English': 'التبديل إلى الإنجليزية',
+  'Switch to Arabic': 'التبديل إلى العربية',
+  'OFF': 'خصم',
+  'New arrival': 'وصل حديثًا',
+  'Today’s offer': 'عرض اليوم',
+  'SHOP SMARTER. LIVE BETTER.': 'تسوّق بذكاء. عش أفضل.',
 };
+
+const Map<String, String> _arabicCategories = {
+  'beauty': 'الجمال والعناية',
+  'fragrances': 'العطور',
+  'furniture': 'الأثاث',
+  'groceries': 'البقالة',
+  'home-decoration': 'ديكور المنزل',
+  'kitchen-accessories': 'إكسسوارات المطبخ',
+  'laptops': 'أجهزة الكمبيوتر المحمولة',
+  'mens-shirts': 'قمصان رجالية',
+  'mens-shoes': 'أحذية رجالية',
+  'mens-watches': 'ساعات رجالية',
+  'mobile-accessories': 'إكسسوارات الهواتف',
+  'motorcycle': 'دراجات نارية',
+  'skin-care': 'العناية بالبشرة',
+  'smartphones': 'هواتف ذكية',
+  'sports-accessories': 'مستلزمات رياضية',
+  'sunglasses': 'نظارات شمسية',
+  'tablets': 'أجهزة لوحية',
+  'tops': 'ملابس علوية',
+  'vehicle': 'سيارات',
+  'womens-bags': 'حقائب نسائية',
+  'womens-dresses': 'فساتين نسائية',
+  'womens-jewellery': 'مجوهرات نسائية',
+  'womens-shoes': 'أحذية نسائية',
+  'womens-watches': 'ساعات نسائية',
+};
+
+String buyoraCategoryName(BuildContext context, String value) {
+  if (Localizations.localeOf(context).languageCode != 'ar') {
+    return value
+        .replaceAll('-', ' ')
+        .split(' ')
+        .map((part) => part.isEmpty
+            ? part
+            : '${part[0].toUpperCase()}${part.substring(1)}')
+        .join(' ');
+  }
+  final key = value.trim().toLowerCase().replaceAll('_', '-');
+  return _arabicCategories[key] ?? _arabic[key] ?? value.replaceAll('-', ' ');
+}

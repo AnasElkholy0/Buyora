@@ -37,8 +37,8 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
               child: TextField(
                 controller: _search,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  hintText: 'Search name or email',
+                decoration: InputDecoration(
+                  hintText: buyoraText(context, 'Search name or email'),
                   prefixIcon: Icon(Icons.search_rounded),
                 ),
               ),
@@ -138,7 +138,7 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
               subtitle: Text(profile['email'] as String? ?? ''),
             ),
             ListTile(
-              title: const Text('Completed spend'),
+              title: Text(buyoraText(context, 'Completed spend')),
               trailing: Text(
                   _money((profile['totalSpending'] as num?)?.toDouble() ?? 0)),
             ),
@@ -151,15 +151,17 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (snapshot.hasError) {
-                    return const Center(
-                        child: Text('Could not load order history.'));
+                    return Center(
+                        child: Text(buyoraText(
+                            context, 'Could not load order history.')));
                   }
                   final docs = snapshot.data?.docs
                           .where((doc) => doc.data()['userId'] == uid)
                           .toList() ??
                       const [];
                   if (docs.isEmpty) {
-                    return const Center(child: Text('No orders yet.'));
+                    return Center(
+                        child: Text(buyoraText(context, 'No orders yet.')));
                   }
                   return ListView.builder(
                     itemCount: docs.length,

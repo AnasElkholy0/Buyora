@@ -27,7 +27,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _editCategory(context),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Add category'),
+          label: Text(buyoraText(context, 'Add category')),
         ),
         body: StreamBuilder<DataSnapshot>(
           stream: watchTable('categories', orderBy: 'name'),
@@ -76,7 +76,12 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                                 ),
                         ),
                       ),
-                      title: Text(data['name'] as String? ?? doc.id),
+                      title: Text(buyoraCategoryName(
+                        context,
+                        data['slug'] as String? ??
+                            data['name'] as String? ??
+                            doc.id,
+                      )),
                       subtitle: Text(
                           data['isActive'] == true ? 'Active' : 'Inactive'),
                       trailing: Row(
@@ -94,10 +99,13 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                                 await _deleteCategory(context, doc.id, data);
                               }
                             },
-                            itemBuilder: (context) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Edit')),
+                            itemBuilder: (context) => [
                               PopupMenuItem(
-                                  value: 'delete', child: Text('Delete')),
+                                  value: 'edit',
+                                  child: Text(buyoraText(context, 'Edit'))),
+                              PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text(buyoraText(context, 'Delete'))),
                             ],
                           ),
                         ],
@@ -136,7 +144,8 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                 TextField(
                   controller: nameController,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Category name'),
+                  decoration: InputDecoration(
+                      labelText: buyoraText(context, 'Category name')),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
@@ -158,7 +167,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   value: isActive,
-                  title: const Text('Active'),
+                  title: Text(buyoraText(context, 'Active')),
                   onChanged: (value) => setDialogState(() => isActive = value),
                 ),
                 if (error != null)
@@ -171,7 +180,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
           actions: [
             TextButton(
               onPressed: isSaving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(buyoraText(context, 'Cancel')),
             ),
             FilledButton(
               onPressed: isSaving
@@ -251,9 +260,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     if (product.isNotEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text(
-                  'Reassign or remove products before deleting this category.')),
+          SnackBar(
+              content: Text(buyoraText(context,
+                  'Reassign or remove products before deleting this category.'))),
         );
       }
       return;
@@ -261,15 +270,15 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete category?'),
+        title: Text(buyoraText(context, 'Delete category?')),
         content: Text('“${data['name'] ?? id}” will be removed.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(buyoraText(context, 'Cancel'))),
           FilledButton.tonal(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
+              child: Text(buyoraText(context, 'Delete'))),
         ],
       ),
     );

@@ -101,8 +101,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     TextFormField(
                       controller: _title,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration:
-                          const InputDecoration(labelText: 'Product name'),
+                      decoration: InputDecoration(
+                          labelText: buyoraText(context, 'Product name')),
                       validator: (value) =>
                           value == null || value.trim().length < 2
                               ? 'Enter a product name.'
@@ -114,8 +114,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       minLines: 3,
                       maxLines: 6,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration:
-                          const InputDecoration(labelText: 'Description'),
+                      decoration: InputDecoration(
+                          labelText: buyoraText(context, 'Description')),
                       validator: (value) =>
                           value == null || value.trim().length < 5
                               ? 'Add a short product description.'
@@ -125,7 +125,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     TextFormField(
                       controller: _brand,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(labelText: 'Brand'),
+                      decoration: InputDecoration(
+                          labelText: buyoraText(context, 'Brand')),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
@@ -133,11 +134,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           _category != null && categories.contains(_category)
                               ? _category
                               : null,
-                      decoration: const InputDecoration(labelText: 'Category'),
+                      decoration: InputDecoration(
+                          labelText: buyoraText(context, 'Category')),
                       items: [
                         for (final category in categories)
                           DropdownMenuItem(
-                              value: category, child: Text(category)),
+                              value: category,
+                              child:
+                                  Text(buyoraCategoryName(context, category))),
                       ],
                       onChanged: (value) => setState(() => _category = value),
                       validator: (value) =>
@@ -146,7 +150,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     if (categoriesSnapshot.hasError || categories.isEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        'Create a category before saving products.',
+                        buyoraText(context,
+                            'Create a category before saving products.'),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context).colorScheme.error,
                             ),
@@ -160,8 +165,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                             controller: _price,
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
-                            decoration:
-                                const InputDecoration(labelText: 'Price (USD)'),
+                            decoration: InputDecoration(
+                                labelText: buyoraText(context, 'Price (USD)')),
                             validator: (value) =>
                                 _validateNumber(value, maximum: 1000000),
                           ),
@@ -172,8 +177,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                             controller: _discount,
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
-                            decoration:
-                                const InputDecoration(labelText: 'Discount %'),
+                            decoration: InputDecoration(
+                                labelText: buyoraText(context, 'Discount %')),
                             validator: (value) =>
                                 _validateNumber(value, maximum: 100),
                           ),
@@ -184,8 +189,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     TextFormField(
                       controller: _stock,
                       keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Stock quantity'),
+                      decoration: InputDecoration(
+                          labelText: buyoraText(context, 'Stock quantity')),
                       validator: (value) {
                         final quantity = int.tryParse(value ?? '');
                         return quantity == null || quantity < 0
@@ -196,13 +201,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     const SizedBox(height: 12),
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Featured product'),
+                      title: Text(buyoraText(context, 'Featured product')),
                       value: _isFeatured,
                       onChanged: (value) => setState(() => _isFeatured = value),
                     ),
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Available in the store'),
+                      title:
+                          Text(buyoraText(context, 'Available in the store')),
                       value: _isActive,
                       onChanged: (value) => setState(() => _isActive = value),
                     ),
@@ -307,7 +313,7 @@ class _ImagesEditor extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Product images',
+                child: Text(buyoraText(context, 'Product images'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         )),
@@ -315,7 +321,7 @@ class _ImagesEditor extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onPick,
                 icon: const Icon(Icons.add_photo_alternate_outlined),
-                label: const Text('Choose'),
+                label: Text(buyoraText(context, 'Choose')),
               ),
             ],
           ),

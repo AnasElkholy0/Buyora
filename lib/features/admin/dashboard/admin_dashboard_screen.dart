@@ -42,25 +42,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           actions: [
             const LanguageToggleButton(),
             IconButton(
-              tooltip: 'Refresh dashboard',
+              tooltip: buyoraText(context, 'Refresh dashboard'),
               onPressed: _refreshDashboard,
               icon: const Icon(Icons.refresh_rounded),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Admin tools',
+              tooltip: buyoraText(context, 'Admin tools'),
               onSelected: (path) => context.push(path),
-              itemBuilder: (context) => const [
+              itemBuilder: (context) => [
                 PopupMenuItem(
-                    value: '/admin/products', child: Text('Products')),
+                    value: '/admin/products',
+                    child: Text(buyoraText(context, 'Products'))),
                 PopupMenuItem(
-                    value: '/admin/categories', child: Text('Categories')),
-                PopupMenuItem(value: '/admin/orders', child: Text('Orders')),
+                    value: '/admin/categories',
+                    child: Text(buyoraText(context, 'Categories'))),
                 PopupMenuItem(
-                    value: '/admin/customers', child: Text('Customers')),
+                    value: '/admin/orders',
+                    child: Text(buyoraText(context, 'Orders'))),
                 PopupMenuItem(
-                    value: '/admin/inventory', child: Text('Inventory')),
+                    value: '/admin/customers',
+                    child: Text(buyoraText(context, 'Customers'))),
                 PopupMenuItem(
-                    value: '/admin/profile', child: Text('Profile & theme')),
+                    value: '/admin/inventory',
+                    child: Text(buyoraText(context, 'Inventory'))),
+                PopupMenuItem(
+                    value: '/admin/profile',
+                    child: Text(buyoraText(context, 'Profile & theme'))),
               ],
             ),
             const SizedBox(width: 8),
@@ -90,7 +97,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     const EntranceAnimation(child: _DashboardHero()),
                     const SizedBox(height: 24),
                     Text(
-                      'STORE PULSE',
+                      buyoraText(context, 'STORE PULSE'),
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant,
@@ -175,10 +182,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     _Panel(
                       title: 'Recent orders',
                       child: data.recentOrders.isEmpty
-                          ? const Padding(
+                          ? Padding(
                               padding: EdgeInsets.symmetric(vertical: 18),
-                              child: Text(
-                                  'Orders will appear here when customers place them.'),
+                              child: Text(buyoraText(context,
+                                  'Orders will appear here when customers place them.')),
                             )
                           : Column(
                               children: [
@@ -231,7 +238,7 @@ class _DashboardHero extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [AppTheme.charcoal, const Color(0xFF332219)],
+            colors: [AppTheme.charcoal, Color(0xFF332219)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -277,7 +284,7 @@ class _DashboardHero extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'YOUR STORE, IN FOCUS',
+                    buyoraText(context, 'YOUR STORE, IN FOCUS'),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppTheme.primary,
                           fontWeight: FontWeight.w800,
@@ -286,7 +293,7 @@ class _DashboardHero extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'A better view of\nyour business.',
+                    buyoraText(context, 'A better view of\nyour business.'),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           color: Colors.white,
                           height: 1.06,
@@ -296,7 +303,7 @@ class _DashboardHero extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Live insights from your Buyora store',
+                    buyoraText(context, 'Live insights from your Buyora store'),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Colors.white.withValues(alpha: 0.76),
                         ),

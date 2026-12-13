@@ -86,8 +86,8 @@ class AdminProfileScreen extends StatelessWidget {
                             color: Colors.white.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Text(
-                            'STORE ADMIN',
+                          child: Text(
+                            buyoraText(context, 'STORE ADMIN'),
                             style: TextStyle(
                               color: AppTheme.primary,
                               fontSize: 9,
@@ -104,7 +104,8 @@ class AdminProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 26),
-          Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
+          Text(buyoraText(context, 'Appearance'),
+              style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           EntranceAnimation(
             delay: const Duration(milliseconds: 90),
@@ -116,16 +117,19 @@ class AdminProfileScreen extends StatelessWidget {
                     context.read<ThemeProvider>().setThemeMode(mode);
                   }
                 },
-                child: const Column(
+                child: Column(
                   children: [
                     RadioListTile<ThemeMode>(
-                        value: ThemeMode.system, title: Text('System')),
+                        value: ThemeMode.system,
+                        title: Text(buyoraText(context, 'System'))),
                     Divider(height: 1),
                     RadioListTile<ThemeMode>(
-                        value: ThemeMode.light, title: Text('Light')),
+                        value: ThemeMode.light,
+                        title: Text(buyoraText(context, 'Light'))),
                     Divider(height: 1),
                     RadioListTile<ThemeMode>(
-                        value: ThemeMode.dark, title: Text('Dark')),
+                        value: ThemeMode.dark,
+                        title: Text(buyoraText(context, 'Dark'))),
                   ],
                 ),
               ),
@@ -137,7 +141,7 @@ class AdminProfileScreen extends StatelessWidget {
             child: Card(
               child: ListTile(
                 leading: const Icon(Icons.logout_rounded),
-                title: const Text('Sign out'),
+                title: Text(buyoraText(context, 'Sign out')),
                 onTap: () async {
                   await SupabaseConfig.client.auth.signOut();
                   if (context.mounted) context.go('/login');

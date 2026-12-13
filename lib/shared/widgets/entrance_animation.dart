@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_motion.dart';
@@ -20,15 +22,37 @@ class EntranceAnimation extends StatefulWidget {
 
 class _EntranceAnimationState extends State<EntranceAnimation> {
   bool _visible = false;
+  Timer? _entranceTimer;
 
   @override
   void initState() {
     super.initState();
+    _scheduleEntrance();
+  }
+
+  @override
+  void didUpdateWidget(covariant EntranceAnimation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.delay != widget.delay) {
+      _entranceTimer?.cancel();
+      _visible = false;
+      _scheduleEntrance();
+    }
+  }
+
+  void _scheduleEntrance() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future<void>.delayed(widget.delay, () {
+      if (!mounted) return;
+      _entranceTimer = Timer(widget.delay, () {
         if (mounted) setState(() => _visible = true);
       });
     });
+  }
+
+  @override
+  void dispose() {
+    _entranceTimer?.cancel();
+    super.dispose();
   }
 
   @override

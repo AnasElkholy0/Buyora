@@ -7,6 +7,7 @@ import '../../../models/product_model.dart';
 import '../../../shared/widgets/entrance_animation.dart';
 import '../../../shared/widgets/language_toggle_button.dart';
 import '../../../shared/utils/buyora_text.dart';
+import '../../../shared/utils/buyora_catalog_text.dart';
 import 'admin_product_repository.dart';
 import 'product_form_screen.dart';
 
@@ -42,7 +43,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
           actions: [
             const LanguageToggleButton(),
             IconButton(
-              tooltip: 'Manage categories',
+              tooltip: buyoraText(context, 'Manage categories'),
               onPressed: () => context.push('/admin/categories'),
               icon: const Icon(Icons.category_outlined),
             ),
@@ -52,7 +53,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _openForm(context),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Add product'),
+          label: Text(buyoraText(context, 'Add product')),
         ),
         body: Column(
           children: [
@@ -62,7 +63,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                 controller: _search,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'Search product name or brand',
+                  hintText: buyoraText(context, 'Search product name or brand'),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _search.text.isEmpty
                       ? null
@@ -138,15 +139,15 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete product?'),
+        title: Text(buyoraText(context, 'Delete product?')),
         content: Text('“${product.title}” will be removed from the catalog.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(buyoraText(context, 'Cancel'))),
           FilledButton.tonal(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
+              child: Text(buyoraText(context, 'Delete'))),
         ],
       ),
     );
@@ -191,18 +192,20 @@ class _ProductRow extends StatelessWidget {
                     ),
             ),
           ),
-          title:
-              Text(product.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: Text(buyoraProductName(context, product.title),
+              maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
-            '${product.category} · ${product.stock} in stock · ${product.isActive ? 'Active' : 'Inactive'}',
+            '${buyoraCategoryName(context, product.category)} · ${product.stock} ${buyoraText(context, 'in stock')} · ${buyoraText(context, product.isActive ? 'Active' : 'Inactive')}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           trailing: PopupMenuButton<String>(
             onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'edit', child: Text('Edit')),
-              PopupMenuItem(value: 'delete', child: Text('Delete')),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                  value: 'edit', child: Text(buyoraText(context, 'Edit'))),
+              PopupMenuItem(
+                  value: 'delete', child: Text(buyoraText(context, 'Delete'))),
             ],
           ),
         ),

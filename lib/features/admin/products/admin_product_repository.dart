@@ -30,12 +30,14 @@ class AdminProductRepository {
     return row['id'] as String;
   }
 
-  Future<List<String>> uploadImages(String productId, List<XFile> images) async {
+  Future<List<String>> uploadImages(
+      String productId, List<XFile> images) async {
     final storage = SupabaseConfig.client.storage.from('product-images');
     final urls = <String>[];
     for (final image in images) {
       final safeName = image.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-      final path = '$productId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+      final path =
+          '$productId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
       await storage.uploadBinary(
         path,
         await image.readAsBytes(),
@@ -55,9 +57,11 @@ class AdminProductRepository {
   }
 
   String? _storagePath(String url) {
-    final marker = '/product-images/';
+    const marker = '/product-images/';
     final index = url.indexOf(marker);
-    return index < 0 ? null : Uri.decodeComponent(url.substring(index + marker.length));
+    return index < 0
+        ? null
+        : Uri.decodeComponent(url.substring(index + marker.length));
   }
 
   String _contentType(String filename) {

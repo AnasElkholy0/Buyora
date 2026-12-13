@@ -51,20 +51,28 @@ class DashboardRepository {
         dailyRevenue[dayIndex] += _asDouble(order.data()['total']);
       }
     }
-    final recent = [...orders]
-      ..sort((a, b) => '${b.data()['createdAt']}'.compareTo('${a.data()['createdAt']}'));
+    final recent = [...orders]..sort((a, b) =>
+        '${b.data()['createdAt']}'.compareTo('${a.data()['createdAt']}'));
     return DashboardSnapshot(
-      revenue: recognized.fold<double>(0, (sum, order) => sum + _asDouble(order.data()['total'])),
+      revenue: recognized.fold<double>(
+          0, (sum, order) => sum + _asDouble(order.data()['total'])),
       totalOrders: orders.length,
       totalProducts: products.length,
-      totalCustomers: profiles.where((profile) => profile.data()['role'] == 'customer').length,
-      pendingOrders: orders.where((order) => order.data()['status'] == 'pending').length,
-      lowStockProducts: products.where((product) => (product.data()['stock'] as num? ?? 0) <= lowStockThreshold).length,
+      totalCustomers: profiles
+          .where((profile) => profile.data()['role'] == 'customer')
+          .length,
+      pendingOrders:
+          orders.where((order) => order.data()['status'] == 'pending').length,
+      lowStockProducts: products
+          .where((product) =>
+              (product.data()['stock'] as num? ?? 0) <= lowStockThreshold)
+          .length,
       recentOrders: recent.take(8).toList(growable: false),
       dailyRevenue: dailyRevenue,
     );
   }
 
-  DateTime? _date(Object? value) => value == null ? null : DateTime.tryParse('$value');
+  DateTime? _date(Object? value) =>
+      value == null ? null : DateTime.tryParse('$value');
   double _asDouble(Object? value) => value is num ? value.toDouble() : 0;
 }

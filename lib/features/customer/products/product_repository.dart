@@ -1,15 +1,24 @@
-import '../../../core/services/supabase_client.dart';
+import '../../../core/services/supabase_rest_api.dart';
 import '../../../core/services/supabase_data.dart';
 import '../../../models/product_model.dart';
 
 class ProductRepository {
+  ProductRepository({SupabaseRestApi? api})
+      : _api = api ?? SupabaseRestApi.instance;
+
+  final SupabaseRestApi _api;
+
   Future<List<ProductModel>> getProducts({String? category}) async {
-    var query =
-        SupabaseConfig.client.from('products').select().eq('is_active', true);
+    final filters = <String, String>{'is_active': 'eq.true'};
     if (category != null && category.isNotEmpty) {
-      query = query.eq('category', category);
+      filters['category'] = 'eq.$category';
     }
-    final rows = await query.limit(100);
+    final rows = await _api.select(
+      'products',
+      filters: filters,
+      order: 'created_at.desc',
+      limit: 100,
+    );
     return rows.map((row) {
       final data = dbToApp(Map<String, dynamic>.from(row));
       return ProductModel.fromMap('${data['id']}', data);
@@ -17,32 +26,31 @@ class ProductRepository {
   }
 
   Future<ProductModel?> getProduct(String id) async {
-    final row = await SupabaseConfig.client
-        .from('products')
-        .select()
-        .eq('id', id)
-        .maybeSingle();
-    if (row == null || row['is_active'] == false) return null;
+    final rows = await _api.select(
+      'products',
+      filters: {'id': 'eq.$id', 'is_active': 'eq.true'},
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first;
     final data = dbToApp(Map<String, dynamic>.from(row));
     return ProductModel.fromMap('${data['id']}', data);
   }
 
   Future<List<Map<String, dynamic>>> getProductReviews(String productId) async {
-    final rows = await SupabaseConfig.client.rpc(
+    return _api.rpc(
       'get_public_product_reviews',
-      params: {'p_product_id': productId},
+      body: {'p_product_id': productId},
     );
-    return (rows as List)
-        .map((row) => Map<String, dynamic>.from(row as Map))
-        .toList(growable: false);
   }
 
   Future<List<String>> getCategories() async {
-    final rows = await SupabaseConfig.client
-        .from('categories')
-        .select('slug')
-        .eq('is_active', true)
-        .order('name');
+    final rows = await _api.select(
+      'categories',
+      columns: 'slug',
+      filters: {'is_active': 'eq.true'},
+      order: 'name.asc',
+    );
     return rows.map((row) => row['slug'] as String).toList(growable: false);
   }
 }

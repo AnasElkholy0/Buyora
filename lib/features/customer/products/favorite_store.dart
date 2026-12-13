@@ -39,7 +39,9 @@ class FavoriteStore extends ChangeNotifier {
   bool contains(String productId) => _productIds.contains(productId);
 
   void connect(String? userId, {bool force = false}) {
-    if (!force && userId == _userId && (_subscription != null || userId == null)) {
+    if (!force &&
+        userId == _userId &&
+        (_subscription != null || userId == null)) {
       return;
     }
     _subscription?.cancel();
