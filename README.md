@@ -21,6 +21,28 @@ Buyora is a Flutter e-commerce application for customers and store administrator
 - Supabase Auth, PostgreSQL, RLS, Realtime, and Storage
 - Android Studio for Android development
 
+## Packages used
+
+- `supabase_flutter`: Supabase authentication, user sessions, realtime updates, and Storage.
+- `dio`: typed REST requests to Supabase PostgREST for catalog, category, and public review reads.
+- `provider`: app-wide authentication/session, catalog cache, theme, and language state.
+- `go_router`: named navigation, route parameters, and role-aware redirects.
+- `shared_preferences`: theme, language, onboarding, and recently viewed settings saved on device.
+- `cached_network_image`: product image loading and caching.
+- `image_picker`: selecting product images in admin tools.
+- `fl_chart`: admin analytics charts.
+- `google_fonts`: Manrope typography.
+
+## Architecture and state flow
+
+The app is organized by feature under `lib/features`, with shared models, themes, routing, providers, and services in their own folders. Widgets do not build HTTP requests. Catalog screens read through `CatalogProvider`, which reuses in-flight and completed product/category requests and invalidates a failed request when the user retries. `ProductRepository` maps backend rows into app models, while `SupabaseRestApi` owns Dio configuration, request headers, timeouts, and network error mapping.
+
+Catalog flow: screen → `CatalogProvider` → `ProductRepository` → `SupabaseRestApi` (Dio) → Supabase REST API. `FutureBuilder` renders loading, data, empty, and error states; the error state explains common connection/permission failures and offers retry. The Supabase publishable key is sent in the `apikey` header, and a signed-in user's access token is sent separately as a bearer token so database RLS can enforce that user's permissions. The key is public by design; never place a Supabase secret/service-role key in the app.
+
+`Provider`/`ChangeNotifier` carries state shared across screens: `AuthProvider` and `AuthSessionProvider` control sign-in and role-aware routing; `CatalogProvider` shares catalog requests; `ThemeProvider` and `LanguageProvider` persist user preferences. `StatefulWidget` state remains local for temporary form input, filters, and screen-only interactions. Supabase Flutter remains responsible for Auth, Realtime subscriptions, Storage, and secure writes; Dio handles catalog REST reads.
+
+Catalog layouts constrain wide screens and calculate product columns and card proportions from the available width. Category tiles use a maximum item width, while scrollable content remains usable on narrow phones.
+
 ## Requirements
 
 - Flutter stable with Dart 3.6 or later
@@ -59,7 +81,6 @@ where lower(email) = lower('YOUR_VALID_EMAIL');
 The configured admin account is:
 
 - Email: `anaselkholy66@gmail.com`
-- Password: `Stillloading@123`
 
 Never assign roles from the client. Product images use the `product-images` bucket. Checkout and stock changes use database functions and RLS policies.
 
